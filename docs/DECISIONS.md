@@ -1,6 +1,6 @@
 # SunChigoz cumulative decision register
 
-Status: SCZ-01A, B and C approved; SCZ-01D pending approval. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
+Status: SCZ-01A–D approved; SCZ-01E draft. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
 
 | ID | Subsection | Approved decision |
 |---|---|---|
@@ -61,5 +61,16 @@ Status: SCZ-01A, B and C approved; SCZ-01D pending approval. IDs are stable and 
 | DEC-055 | C | Director-only business settings, with explicitly delegated low-risk settings. |
 | DEC-056 | C | Provide one-line Git Bash commands for each development stage and progress update, using actual files. |
 
+| DEC-057 | D | Internal inventory and POS as first operational release. |
+| DEC-058 | D | Public preorder and pay at office before live payment integration. |
+| DEC-059 | D | Core double-entry accounting and reconciliation before real sales; full interface later. |
+| DEC-060 | D | Complete staff solar calculator during SCZ-22, not in early POS development. |
+| DEC-061 | D | Staff calculator first, basic public calculator later. |
+| DEC-062 | D | Basic serial and warranty records early; full installation and maintenance management later. |
+| DEC-063 | D | Mandatory production acceptance gates; optional features can be deferred. |
+| DEC-064 | D | Collect customer details and create pending order before online payment. |
+| DEC-065 | D | Thermal receipts for small purchases and A4 sales invoices for large purchases. |
+| DEC-066 | D | Automatic receipt format selection with manual override before checkout. |
+
 ## Pending decisions
-Technology versions, exact Git branching and protection policy, detailed business limits, and all SCZ-01D prioritization choices remain open. No further approval is implied.
+SCZ-01E technical choices, exact runtime versions, Git branching and protection, printer selection thresholds and hardware, detailed business limits and SCZ-01F–T remain open. No further approval is implied.

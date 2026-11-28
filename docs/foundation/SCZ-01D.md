@@ -1,8 +1,8 @@
 # SCZ-01D — Functional requirements and feature prioritization
 
-Status: DRAFT / pending approval | Version 0.1.0
+Status: APPROVED | Version 1.0.0
 
-This catalogue preserves the original user requirements and approved decisions through DEC-056. IDs are stable; later detailed specifications may subdivide requirements without losing traceability. Items expressly described as proposed are not yet approved. SCZ identifies phases, DEC decisions, FR functional requirements, NFR non-functional requirements. No application code is authorized by this draft.
+This catalogue preserves the original user requirements and approved decisions through DEC-066. IDs are stable; later detailed specifications may subdivide requirements without losing traceability. Items expressly described as proposed are not yet approved. SCZ identifies phases, DEC decisions, FR functional requirements, NFR non-functional requirements. No application code is authorized by this approval.
 
 ## Functional domains and requirements
 
@@ -118,7 +118,7 @@ This catalogue preserves the original user requirements and approved decisions t
 - FR-CART-003: Email-first customer authentication; known account password step; new account registration with first/last name, address, phone, email. Protect against account enumeration (exact UX pending).
 - FR-CART-004: Forgot password via email verification; account verification and secure login continuation.
 - FR-CART-005: Return to previous page when sign-in from elsewhere; from checkout preserve cart and continue exactly once after login/verification.
-- FR-CART-006: Original request collects payment before identity selection; proposed safer sequence creates a pending order and captures sufficient contact details before payment. Final sequence requires explicit approval; no duplicate checkout or automatic second charge.
+- FR-CART-006: Approved sequence: capture customer details and create a pending order before payment (DEC-064). Resume the same order after authentication or verification; no duplicate checkout or automatic second charge.
 
 ### SEO — SCZ-15 (foundation throughout)
 - FR-SEO-001: Clean slugs, unique metadata, canonical URLs and redirects for changes.
@@ -132,8 +132,12 @@ This catalogue preserves the original user requirements and approved decisions t
 - FR-POS-004: Draft sales for incomplete or out-of-stock customer requests; no default reservation; no revenue or debt until sale. Original text also assigns draft sales to cashier; exact permissions pending SCZ-01J/N.
 - FR-POS-005: Quotations with configurable validity, price revision approval and conversion.
 - FR-POS-006: Customer-tier/quantity pricing, authorized negotiation and discount limits.
-- FR-POS-007: Globally unique invoice sequence; historical snapshots; print formats pending.
+- FR-POS-007: Globally unique invoice sequence; historical snapshots; thermal and A4 output from the same transaction (DEC-065).
 - FR-POS-008: Staff sees own sales by day/date range; management sees authorized all-staff records; return and replacement actions governed by permissions.
+
+- FR-POS-009: Thermal receipt for small purchases and A4 invoice for large purchases; available at first operational release (DEC-065).
+- FR-POS-010: Automatic format selection with manual override before checkout (DEC-066). Store resolved format; selection thresholds and paper widths pending SCZ-01N.
+- FR-POS-011: Proposed print safeguards: independent print jobs after successful commit, authorized reprint using original invoice, retry without financial or stock side effects, per-workstation printer profiles and browser fallback; exact local agent/hardware and audit details pending.
 
 ### PAY — SCZ-17
 - FR-PAY-001: Director switches manual/gateway modes; manual staff confirms receipt before checkout; cash and credit retain separate treatment.
@@ -160,7 +164,7 @@ This catalogue preserves the original user requirements and approved decisions t
 
 ### FIN — SCZ-20 (accounting foundations established earlier)
 - FR-FIN-001: Cashier collections, disbursement and reconciliation; full cashier workflow pending.
-- FR-FIN-002: Full integrated accounting; double-entry foundation proposed; posting policies and chart of accounts pending.
+- FR-FIN-002: Full integrated accounting; double-entry posting and reconciliation required before real sales (DEC-059); posting policies and chart of accounts pending.
 - FR-FIN-003: Branch-specific and consolidated financial reporting.
 - FR-FIN-004: Automatic daily opening, controlled closing/reconciliation, locked days with audited adjustments; financial periods distinct.
 - FR-FIN-005: Customer deposits distinct from debts and new revenue; approved credit limits, installments and history.
@@ -172,14 +176,14 @@ This catalogue preserves the original user requirements and approved decisions t
 - FR-DASH-003: Price changes appear in purchase account, sidebar links and general notifications.
 
 ### SOL — SCZ-22
-- FR-SOL-001: Staff-accessible appliance load and daily energy calculation.
+- FR-SOL-001: Staff-accessible appliance load and daily energy calculation; full staff calculator developed in SCZ-22, no earlier preliminary calculator (DEC-060).
 - FR-SOL-002: Solar panel wattage/array recommendations.
 - FR-SOL-003: Inverter kVA recommendations, including surge and power factor.
 - FR-SOL-004: Battery usable capacity and compatible system voltage.
 - FR-SOL-005: Charge controller sizing for non-hybrid inverter systems; verify PV input and charge limits.
 - FR-SOL-006: Standard and premium configurations; assumptions and technical constraints explicit.
 - FR-SOL-007: Solar generator and power station recommendations.
-- FR-SOL-008: Proposed linkage to actual stock and quotations; installer must verify final designs. Public basic calculator is a proposed option, not approved yet.
+- FR-SOL-008: Proposed linkage to actual stock and quotations; installer must verify final designs. Basic public calculator follows the complete staff calculator (DEC-061); public scope and release timing pending.
 
 ### AI — SCZ-23
 - FR-AI-001: Customer-facing intelligent assistance; proposed product and solar guidance.
@@ -189,7 +193,7 @@ This catalogue preserves the original user requirements and approved decisions t
 ### SVC — Cross-phase (future implementation scheduling pending)
 - FR-SVC-001: Installation quotations and jobs, separate equipment/materials/labour/transport charges, deposits, milestones and final balance.
 - FR-SVC-002: Maintenance records; technician/scheduling details pending.
-- FR-SVC-003: Product-specific warranty, serial tracking, repairs and claim resolution; statutory rights preserved.
+- FR-SVC-003: Basic serial and warranty records early (R1); full repairs, claims, installation and maintenance management later (DEC-062); statutory rights preserved.
 
 ### OPS — SCZ-24–25 (continuous)
 - FR-OPS-001: GitHub version control each stage and progress increment, actual changed files, one-line Git Bash command and meaningful commit (DEC-031/056).
@@ -211,24 +215,31 @@ This catalogue preserves the original user requirements and approved decisions t
 | NFR-TEAM-001 | Documented Git workflow, tests, migrations, coding standards and meaningful stage commits. |
 | NFR-REC-001 | Tested backup and restoration; recovery objectives pending. |
 
-## Proposed release priorities and gates (not approved yet)
+## Approved release priorities and gates
 - R0 Foundation: core, environments, authorization, roles, organization, audit, basic design/search framework, migrations and accounting/payment/stock contracts. No live transactions.
-- R1 Internal operational pilot: catalogue, suppliers, purchases, landed costs, stock, pricing, customer accounts, POS, manual payments, credit/deposits, basic returns, invoices, basic cash/day reconciliation, minimum double-entry posting and operational dashboards. Simulator for testing. No live public payment. Approve operational controls before real trading.
+- R1 Internal operational pilot: catalogue, suppliers, purchases, landed costs, stock, pricing, customer accounts, POS, manual payments, credit/deposits, basic returns, thermal and A4 invoices, basic serial/warranty records, basic cash/day reconciliation, minimum double-entry posting and operational dashboards. Simulator for testing. No live public payment. Approve operational controls before real trading.
 - R2 Public storefront + pay-at-office preorder: CMS, searchable catalogue, SEO, customer authentication and guest carts, preorders, fulfillment, notifications and unified history. No real online payment until R3; do not advertise simulated payment as real.
 - R3 Verified online payment: live provider selected and tested, reservation/concurrency and late-payment recovery, refunds, reconciliation, signed webhooks where applicable, real order fulfillment and financial posting; no launch without acceptance.
-- R4 Business services & advanced finance: complete accountant/cashier workflows and advanced reporting (baseline controls already earlier), solar calculator, quotations, installation/maintenance and warranty jobs.
+- R4 Business services & advanced finance: complete accountant/cashier workflows and advanced reporting (baseline controls already earlier), complete staff solar calculator in SCZ-22, then basic public calculator (specific release pending); installation/maintenance and advanced warranty jobs. Basic POS quotations may be available earlier.
 - R5 Intelligence & expansion: AI, forecasting, enhanced analytics, optional advanced features and branch rollout.
 
 Gates are deployment milestones, not a replacement for the existing SCZ-01–25 development roadmap. Shared infrastructure for finance, payments, order reservations and audit must be designed before dependent modules; implementation order may interleave phases. A storefront can be designed earlier, but public payment stays gated. Security, accessibility, audit, tests and backups apply to every release. Each gate needs explicit acceptance and real-data safeguards before production use.
 
-## D decisions awaiting approval
-1. First operational release: internal inventory/POS pilot first, or public storefront and POS together? Proposed internal pilot first.
-2. Public storefront launch: preorder/pay at office before real online payments, or wait for full gateway? Proposed preorder first.
-3. Financial readiness: minimum double-entry posting, daily cash reconciliation, credit and refund controls before real sales, with full accountant UI later? Proposed yes.
-4. Solar calculator: basic staff tool in early operational release, or full tool in specialized phase? Proposed basic staff tool earlier, full engine later (safe estimate only).
-5. Public solar calculator: staff-only initially or basic public calculator later? Proposed staff first, optional public later.
-6. Installation/warranty: basic product serial and warranty capture early, complete job management later? Proposed yes.
-7. Release scope: all mandatory controls must pass before live release, optional features deferred? Proposed yes.
-8. Checkout safety sequence: capture contact details and create pending order before payment, then resume sign-in/guest workflow exactly once? Proposed yes; resolves conflict with original payment-first ordering.
+## Approved D decisions (DEC-057–066)
+1. R1 internal inventory and POS before public e-commerce.
+2. Public preorder/pay at office before live payment APIs.
+3. Core double-entry accounting and reconciliation before real sales; full interface later.
+4. Complete staff solar calculator in SCZ-22; no preliminary calculator earlier.
+5. Staff calculator first, basic public calculator later.
+6. Early basic serial and warranty records; full installation and maintenance later.
+7. Mandatory production acceptance gates; optional features can be deferred.
+8. Collect customer details and create pending order before initiating online payment.
+9. Thermal receipts for small purchases and A4 invoices for large purchases.
+10. Automatic receipt selection with staff manual override before checkout.
+
+### Print acceptance criteria
+- Both layouts render the same committed transaction and invoice number, with matching amounts, quantities, payments, tax and balance; A4 supports long invoices.
+- Automatic selection resolves by configured policy; explicit selection before checkout takes precedence. Final criteria and dimensions pending SCZ-01N.
+- Proposed engineering safeguard: failed printing or reprinting must not repeat checkout, charge, stock movement or accounting entry. Store the selected format and separate print status; allow controlled retries. Physical printer routing and silent print capability pending SCZ-01N/F.
 
 Exact monetary limits, dates, payment providers, tax treatment, technology versions, UI design, cashier/accountant details and full solar formulas remain open. D approval does not authorize coding: SCZ-01E–T still require completion.
