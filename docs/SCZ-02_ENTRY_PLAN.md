@@ -1,6 +1,6 @@
 # SCZ-02 — Laravel Core and Environment Setup: implementation entry plan
 
-Status: PROPOSED FOR REVIEW; no implementation authorized. Prerequisite: explicit approval of consolidated SCZ-01 v1.0 (DEC-244). Target: foundation only, R0 prerequisite, not complete R0 or live trading. Work in short-lived feature branches with passing CI and reviewed PRs. No application changes in this package.
+Status: SCZ-02A AUTHORIZED, NOT STARTED. Prerequisite fulfilled: explicit approval of consolidated SCZ-01 v1.0 on 2026-11-29 (DEC-244; FINAL_APPROVAL.md). Later steps are planned, not authorized for execution during A. Target: foundation only, R0 prerequisite, not complete R0 or live trading. Work in short-lived feature branches with passing CI and reviewed PRs. No application changes in this package.
 
 ## Entry constraints
 - Repository: existing `C:/xampp/htdocs/sunchigoz`; Git Bash path `/c/xampp/htdocs/sunchigoz`. Preserve history and any existing unrelated files. Verify actual branch/remote and worktree before edits. Never run `composer create-project` into a nonempty repo, `git init` over it, force-push, or overwrite existing application files without review.
@@ -22,7 +22,7 @@ Status: PROPOSED FOR REVIEW; no implementation authorized. Prerequisite: explici
 | SCZ-02I | Foundation acceptance, regression check, installation/runbook and rollback evidence | Recorded commands/results, environment manifest, safe rollback, outstanding risks and user acceptance before SCZ-03 |
 
 ## First approved task: SCZ-02A only
-Run a read-only diagnostic after final approval. Example single-line Git Bash preflight (no secrets requested, no files changed):
+Final approval is recorded. Run only read-only diagnostics in SCZ-02A. Example single-line Git Bash preflight (no secrets requested, no files changed):
 
 ```bash
 cd /c/xampp/htdocs/sunchigoz && git status --short --branch && git --version && printf '\n--- Runtime discovery ---\n' && (command -v php; php -v; php --ini; command -v composer; composer --version; command -v node; node --version; command -v npm; npm --version; command -v mysql; mysql --version; ls -ld /c/xampp/php /c/xampp/mysql /c/xampp/apache; true)
@@ -31,8 +31,8 @@ cd /c/xampp/htdocs/sunchigoz && git status --short --branch && git --version && 
 Review output before sharing; remove any private paths or information you do not want to disclose. Missing tools are diagnostic, not instructions to install automatically. In the next conversation also inspect listening ports, Windows services, Apache host configuration and tracked files without printing credentials. Do not paste .env, private keys, full database dumps or credential-bearing remote URLs. Exact commands for those checks and any installs will be based on actual findings, not guessed.
 
 ## Git handover and next chat
-After the final blueprint docs are committed and explicitly approved, create a new chat inside SunChigoz Enterprise with the master ZIP or repository documentation and this request:
+After applying and committing the final approval documentation, create a new chat inside SunChigoz Enterprise with the approved master ZIP or repository documentation and this request:
 
 > Begin SCZ-02A only — read-only inspection of my existing Windows/XAMPP/Git environment according to the approved SunChigoz Master Blueprint v1.0. Do not install or modify anything yet. Provide safe diagnostic commands and use the output to prepare the isolated PHP/MySQL setup. Preserve existing XAMPP projects and repository history. Use the approved feature-branch and one-line Git handover workflow.
 
-The first feature branch will be proposed as `feat/scz-02-environment`; create it only after the final blueprint approval is recorded and main is clean/current. Actual branch protection and remote settings must be verified. R0 is not complete until subsequent authentication, RBAC, UI and applicable gate evidence pass. No real trading or live provider calls authorized.
+The first feature branch will be proposed as `feat/scz-02-environment`; create it only after SCZ-02A read-only inspection and review, when mutating work is authorized and main is clean/current. Do not create or switch branches during the read-only inspection. Actual branch protection and remote settings must be verified. R0 is not complete until subsequent authentication, RBAC, UI and applicable gate evidence pass. No real trading or live provider calls authorized.

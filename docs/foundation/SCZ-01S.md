@@ -1,6 +1,6 @@
 # SCZ-01S — Coding Standards, Naming Conventions and Teamwork
 
-Status: APPROVED | Version 1.0.0 | DEC-229–236 approved; no deferred decisions. Final consolidated approval and SCZ-02 authorization remain pending.
+Status: APPROVED | Version 1.0.0 | DEC-229–236 approved; no deferred decisions. Final consolidated approval recorded on 2026-11-29; SCZ-02A read-only inspection authorized. See ../FINAL_APPROVAL.md.
 
 ## S.1 Development discipline
 Lean Laravel 13 / PHP 8.5 (approved 8.4 fallback), MySQL 8.4, Vue 3/TypeScript, Blade, Vite, Composer/npm lockfiles. Implement in SCZ roadmap order subject to documented dependencies and R0–R5 gates. Domain-owned modules, typed contracts, local transaction coordinator, authorized reads and durable outbox. No cross-module writes, mutable ORM sharing, external calls under locks or speculative future tables. Keep simple CRUD simple. Use PSR-4, PSR-12/Laravel Pint, strict types in business code where practical, typed DTOs and exceptions, TypeScript strict mode, ESLint/Prettier, PHPStan/Larastan with explicit reviewed baseline only. No new unexplained suppressions. Confirm package versions/runtime compatibility in SCZ-02. Authoritative decimal math; no floating-point money. Server permission checks and validation, exact IDs, idempotency, immutable histories. Never bypass controls to make tests pass.

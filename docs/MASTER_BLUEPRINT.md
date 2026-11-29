@@ -1,6 +1,6 @@
 # SunChigoz Enterprise — Master Blueprint v1.0
 
-Status: **All subsection decisions approved; consolidated baseline awaiting explicit final approval.** 20/20 specifications, 244 stable decision IDs, zero deferred subsection decisions. This is planning completion, not application completion. No implementation, installation, deployment, live payments or trading authorized. Source: previously delivered local documentation archives and user-approved S/T decisions, not a fetched GitHub repository.
+Status: **Formally approved on 2026-11-29; SCZ-01 complete.** 20/20 specifications, 244 stable decision IDs, zero deferred subsection decisions. This is planning completion, not application completion. SCZ-02A read-only environment inspection authorized; no installation, configuration changes, deployment, live payments or trading authorized at this step. Source: previously delivered local documentation archives and explicit user approval, not a fetched GitHub repository.
 
 ## Controlling business and technical baseline
 SunChigoz is a solar/renewable energy and related electrical business with an integrated ecommerce storefront (`sunchigoz.com`) and protected management portal (`inv.sunchigoz.com`). Start with one branch and default warehouse; support multiple branches and warehouses. Central catalogue, customer records and company accounting ledger; branch-scoped staff, independently accountable registers, retail/wholesale/bulk pricing and globally unique invoices. Installation, maintenance and after-sales services are within roadmap scope.
@@ -46,11 +46,11 @@ Complete staff solar calculator SCZ-22, public basic after validation. Determini
 - [25-phase roadmap and R0–R5 gates](ROADMAP.md).
 - [Outstanding implementation settings and evidence](OPEN_SETTINGS.md).
 - [Final approval checklist](FINAL_APPROVAL.md).
-- [SCZ-02 proposed entry plan](SCZ-02_ENTRY_PLAN.md).
+- [SCZ-02 entry plan (A authorized)](SCZ-02_ENTRY_PLAN.md).
 - [Development status](DEVELOPMENT_STATUS.md).
 
 ## Precedence and change history
 Latest explicit approved DEC governs over earlier proposal language. In particular DEC-227 supersedes DEC-011 and the selectable-count portion of DEC-217; defaults are retained. DEC-165 resolves DEC-103 ordinary checkout rule with explicit authorized credit; no auto-debt. DEC-113 automatic checkout does not override DEC-183 paid unsupplied order fulfillment. DEC-155–164 approve controlled arithmetic stock adjustments, DEC-173–174 settle initial receipt widths/routing, DEC-119–126 settle device/MFA policies, DEC-148 settles landed allocation method; numeric thresholds and feasibility remain open. DEC-189–206 establish finance policy; legal/tax/accounting validation remains a release gate. SCZ-01D updated to remove stale provisional wording; A–C and E–T preserve approved source files (including S/T finalization and earlier amendments). Historical decisions are not erased. The traceability index maps requirement domains to controlling decision groups; precise executable acceptance tests will be authored during implementation.
 
 ## Approval boundary
-User approval of this consolidated baseline and SCZ-02 entry plan is still required. No application test results exist. Archive integrity and documentation consistency checks are not evidence of system functionality. Optional scope may be deferred with explicit record; mandatory integrity, security and release controls cannot be waived. Begin only with SCZ-02A read-only inspection once authorized.
+User approval of this consolidated baseline is recorded in FINAL_APPROVAL.md. Begin only with SCZ-02A read-only inspection. Review its findings before mutating work in SCZ-02B or later. No application test results exist. Archive integrity and documentation consistency checks are not evidence of system functionality. Optional scope may be deferred with explicit record; mandatory integrity, security and release controls cannot be waived.

@@ -1,6 +1,6 @@
 # SCZ-01T — Testing, Acceptance Criteria and Final Blueprint Approval
 
-Status: APPROVED | Version 1.0.0 | DEC-237–244 approved; no deferred decisions. Final consolidated approval and SCZ-02 authorization remain pending.
+Status: APPROVED | Version 1.0.0 | DEC-237–244 approved; no deferred decisions. Final consolidated approval recorded on 2026-11-29; SCZ-02A read-only inspection authorized. See ../FINAL_APPROVAL.md.
 
 ## T.1 Testing strategy
 Testing begins SCZ-02, not postponed to SCZ-24. PHPUnit unit/domain tests, actual MySQL 8.4 integration with separate disposable test DB, contract/dependency tests, Vitest component tests, Playwright critical workflows, security and accessibility verification, migration and rollback rehearsals, measured load/recovery tests. Mock external providers in unit tests, simulator and approved sandbox for integration, controlled live verification only at R3 authorization. No live money or production data in CI. Synthetic fixtures and seeded deterministic clock; test concurrency with separate database connections, workers, deliberate retries and crashes. Document test command, environment, commit, result and evidence. No fabricated coverage or tests. All six themes and responsive layouts tested; final logo and tokens separately reviewed in SCZ-05.
