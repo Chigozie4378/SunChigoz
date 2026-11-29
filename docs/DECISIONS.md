@@ -1,6 +1,6 @@
 # SunChigoz cumulative decision register
 
-Status: SCZ-01A–O approved; P–T pending. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
+Status: SCZ-01A–P approved; Q–T pending. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
 
 | ID | Subsection | Approved decision |
 |---|---|---|
@@ -197,6 +197,24 @@ Status: SCZ-01A–O approved; P–T pending. IDs are stable and must not be reus
 | DEC-186 | O | Persistent scoped alerts and sound for new orders; guest secure lookup and registered account order history. |
 | DEC-187 | O | Unpaid edits/cancellation under reservation rules; paid order changes via controlled adjustments/refunds and evidence. |
 | DEC-188 | O | Server-rendered public pages, slugs, canonical redirects, sitemap, product structured data, optimized media; private areas excluded. |
+| DEC-189 | P | Cashier confirms actual cash and transfer; payer name and last four reference digits for transfer; independent manual card verifier and terminal evidence; full reference where available. |
+| DEC-190 | P | Verify server-side provider identity, amount, currency, account and unique transaction reference; signed webhook where supported, polling/reconciliation and recovery; simulator isolated. |
+| DEC-191 | P | Record tender, change and net retained cash; verified excess transfer/card separately held for authorized refund or identifiable customer advance; no automatic revenue or debt. |
+| DEC-192 | P | Keep ticket pending until covered, or explicit approved credit with exposure checks; configurable limits and due dates, no automatic debt. |
+| DEC-193 | P | Audited change-payment workflow preserving sale, stock and invoice; reverse/reallocate confirmed amounts only with verified evidence and authorized financial delta postings. |
+| DEC-194 | P | Partial/full settlement with explicit allocation to debts or oldest-due default; separate settlement receipt; no new product sale. |
+| DEC-195 | P | Separate advance liability and receipt history; authorized application/refund, never automatically net against debt. |
+| DEC-196 | P | Credit invoices, partial/full payments and advances with explicit allocations, reconciliation and approval; no duplicate purchase posting. |
+| DEC-197 | P | Assigned cashier opens register with counted float, tracks cash in/out and counts closing cash; independent registers; controlled day closure. |
+| DEC-198 | P | Compare expected versus counted cash; separately reconcile card/transfer to actual provider/bank evidence; discrepancies require resolution or approved exception. |
+| DEC-199 | P | Authorized expense/disbursement and register/bank transfers with evidence and approvals; no editing cash balance directly. |
+| DEC-200 | P | Original invoice and remaining returnable quantity; inspection, serial check, quarantine/acceptance, linked correction; replacement price difference settled or approved credit. |
+| DEC-201 | P | Original payment method where practical; approved alternative; separate approval and disbursement, verified outcome and pending recovery; no duplicate refund. |
+| DEC-202 | P | Accrual-oriented double-entry foundation, control accounts and linked subledgers before real sales; accountant validates tax, recognition and posting rules. |
+| DEC-203 | P | Separate operating day and accounting periods; immutable journals, adjusting/reversing entries, authorized lock/reopen rules and audit. |
+| DEC-204 | P | R1 cash/register, receipts, receivables/payables, sales/COGS, trial balance and reconciliations; full accountant interface and financial statements later. |
+| DEC-205 | P | Director configures amount, role and scope limits, independent sensitive approvals, fresh MFA and audit; default deny absent policy. |
+| DEC-206 | P | Persistent queues for unmatched/late payments, failed checkout, duplicate evidence, refund uncertainty, stock and ledger mismatches; no silent repair. |
 
 ## Pending decisions
-SCZ-01P financial specification; SCZ-01Q–T; implementation-level reservation durations, credit limits, approval thresholds, printer configuration, device feasibility, provider verification, applicable tax and statutory retention, accountant-approved posting rules, detailed schema and final acceptance. No implementation authorized.
+SCZ-01Q–T; implementation-level reservation durations, credit limits, approval thresholds, printer configuration, device feasibility, provider verification, applicable tax and statutory retention, accountant-approved posting rules, detailed schema and final acceptance. No implementation authorized.
