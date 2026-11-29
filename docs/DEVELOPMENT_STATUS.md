@@ -1,6 +1,6 @@
 # SunChigoz development status
 
-Phase SCZ-01: planning. 13/20 subsections approved (65% of planning subsections, not application implementation). 164 decisions approved. No application implementation authorized or verified.
+Phase SCZ-01: planning. 14/20 subsections approved (70% of planning subsections, not application implementation). 176 decisions approved. No application implementation authorized or verified.
 
 | Subsection | Topic | Status |
 |---|---|---|
@@ -17,7 +17,7 @@ Phase SCZ-01: planning. 13/20 subsections approved (65% of planning subsections,
 | SCZ-01K | Audit and accountability | Approved |
 | SCZ-01L | Purchases, catalogue and pricing | Approved |
 | SCZ-01M | Stock and inventory | Approved |
-| SCZ-01N | POS and sales operations | Pending |
+| SCZ-01N | POS and sales operations | Approved |
 | SCZ-01O | E-commerce and CMS | Pending |
 | SCZ-01P | Payments and financial operations | Pending |
 | SCZ-01Q | Solar calculator and AI | Pending |
@@ -25,4 +25,4 @@ Phase SCZ-01: planning. 13/20 subsections approved (65% of planning subsections,
 | SCZ-01S | Development standards and teamwork | Pending |
 | SCZ-01T | Testing and final approval | Pending |
 
-Git: existing origin/main reported by user; remote not verified. A–L unchanged. Apply sequentially: final M, final N, draft O, draft P. Credit exception and detailed N rules awaiting N package. Open: precise reservation durations, discount and approval thresholds, printer hardware, detailed O/P financial and ecommerce rules, statutory verification, hardware feasibility, remaining Q–T. No implementation authorized.
+Git: existing origin/main reported by user; remote not verified. A–L unchanged. Apply sequentially: final M, final N, draft O, draft P. Credit exception and POS policies approved. Open: precise reservation durations, discount and approval thresholds, printer hardware, detailed O/P financial and ecommerce rules, statutory verification, hardware feasibility, remaining Q–T. No implementation authorized.

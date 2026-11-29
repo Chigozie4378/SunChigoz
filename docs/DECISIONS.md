@@ -1,6 +1,6 @@
 # SunChigoz cumulative decision register
 
-Status: SCZ-01A–M approved; N–T pending. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
+Status: SCZ-01A–N approved; O–T pending. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
 
 | ID | Subsection | Approved decision |
 |---|---|---|
@@ -173,6 +173,18 @@ Status: SCZ-01A–M approved; N–T pending. IDs are stable and must not be reus
 | DEC-162 | M | Capture required serials at receipt and supply, track custody and quarantine with optional lot. |
 | DEC-163 | M | Authorized requests, configurable thresholds, audit and accounting; import with preview and idempotency. |
 | DEC-164 | M | Per-warehouse low-stock thresholds and persistent alerts; designated online stock only. |
+| DEC-165 | N | Explicit approved credit exception, confirmed paid portion and approved receivable; no automatic unpaid checkout. |
+| DEC-166 | N | Anonymous fully paid immediate walk-in only; identifiable customer for credit, advances, delivery, warranty and orders. |
+| DEC-167 | N | Original staff or authorized assigned colleague, history preserved. |
+| DEC-168 | N | Director selects mode for new attempts, preserve existing attempts and verification; cash cashier confirmation in both. |
+| DEC-169 | N | Cashier or expressly authorized independent verifier checks terminal evidence, payer/reference as applicable. |
+| DEC-170 | N | Independent confirmation of additions, revise only unconfirmed components; active attempt reconciliation and version locking. |
+| DEC-171 | N | Snapshot accepted price, configurable expiry for unpaid tickets, no silent repricing after confirmed money. |
+| DEC-172 | N | Preserve money, cashier eligible reversal pre-checkout; cancel only with controlled financial disposition; post-checkout correction via P. |
+| DEC-173 | N | Configurable auto criteria with manual override, 80mm thermal and A4 initially, optional 58mm later. |
+| DEC-174 | N | Auto print to original configured workstation/format after commit, authenticated agent where supported, browser fallback and audited retry/reprint. |
+| DEC-175 | N | Optional clearly labeled non-final payment acknowledgement only for actually verified receipts and authorized staff, no final sales receipt before checkout. |
+| DEC-176 | N | Unified channel-aware completed sales history, separate pending/unsupplied and receipts, scoped KPIs and printable reports. |
 
 ## Pending decisions
-SCZ-01N–T; credit checkout exception and detailed POS controls awaiting N approval. Exact reservation durations, monetary thresholds, printer configuration, device feasibility, statutory requirements, detailed schema and final acceptance remain open. No implementation authorized.
+SCZ-01O–T; e-commerce visibility and fulfillment policies; detailed cashier/accounting, payment corrections, credit limits, refund and supplier settlement rules. Exact reservation durations, monetary thresholds, printer configuration, device feasibility, statutory requirements, detailed schema and final acceptance remain open. No implementation authorized.
