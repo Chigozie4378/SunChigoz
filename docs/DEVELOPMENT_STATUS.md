@@ -1,6 +1,6 @@
 # SunChigoz development status
 
-Phase SCZ-01: planning. 14/20 subsections approved (70% of planning subsections, not application implementation). 176 decisions approved. No application implementation authorized or verified.
+Phase SCZ-01: planning. 15/20 subsections approved (75% of planning subsections, not application implementation). 188 decisions approved. No application implementation authorized or verified.
 
 | Subsection | Topic | Status |
 |---|---|---|
@@ -18,11 +18,11 @@ Phase SCZ-01: planning. 14/20 subsections approved (70% of planning subsections,
 | SCZ-01L | Purchases, catalogue and pricing | Approved |
 | SCZ-01M | Stock and inventory | Approved |
 | SCZ-01N | POS and sales operations | Approved |
-| SCZ-01O | E-commerce and CMS | Draft / in review |
+| SCZ-01O | E-commerce and CMS | Approved |
 | SCZ-01P | Payments and financial operations | Draft / in review |
 | SCZ-01Q | Solar calculator and AI | Pending |
 | SCZ-01R | Design and user experience | Pending |
 | SCZ-01S | Development standards and teamwork | Pending |
 | SCZ-01T | Testing and final approval | Pending |
 
-Git: existing origin/main reported by user; remote not verified. A–L unchanged. Apply sequentially: final M, final N, draft O, draft P. Credit exception and POS policies approved. Open: precise reservation durations, discount and approval thresholds, printer hardware, detailed O/P financial and ecommerce rules, statutory verification, hardware feasibility, remaining Q–T. No implementation authorized.
+Git: existing origin/main reported; remote not verified. A–N unchanged. Apply final O, final P, draft Q, draft R in order. Current package: final O. No deferred O/P decisions. Open: actual provider capabilities; tax, statutory retention and qualified accountant validation; credit/approval/reservation settings; device feasibility; detailed schema, printer configuration and final acceptance. P remains in review. No implementation authorized.

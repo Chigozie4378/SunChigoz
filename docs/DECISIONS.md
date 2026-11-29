@@ -1,6 +1,6 @@
 # SunChigoz cumulative decision register
 
-Status: SCZ-01A–H approved; SCZ-01I/J proposed next. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
+Status: SCZ-01A–O approved; P–T pending. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
 
 | ID | Subsection | Approved decision |
 |---|---|---|
@@ -124,5 +124,79 @@ Status: SCZ-01A–H approved; SCZ-01I/J proposed next. IDs are stable and must n
 | DEC-117 | H | Module registry, dependency tests, contract tests and CI enforcement from the foundation. |
 | DEC-118 | H | Batch two or more related blueprint subsections where practical; retain separate downloadable packages, decision references and Git commits. |
 
+| DEC-119 | I | Managed per-PC mTLS certificate with non-exportable TPM-backed key where available, feasibility testing and fail-closed alternatives. |
+| DEC-120 | I | Director-only approval and revocation, one-time enrollment and branch/terminal assignment. |
+| DEC-121 | I | Mandatory MFA for every employee; WebAuthn preferred with controlled TOTP fallback. |
+| DEC-122 | I | 8-hour absolute shift, 15-minute inactivity lock, no remember-me. |
+| DEC-123 | I | Verified customer email, secure recovery, optional MFA and risk-based additional verification. |
+| DEC-124 | I | Authorized company PCs only; no routine remote or personal-device bypass. |
+| DEC-125 | I | Audited director-controlled recovery, protected offline credentials and documented emergency procedure. |
+| DEC-126 | I | OWASP ASVS Level 2 target plus higher-risk controls, automated tests and pre-production review. |
+
+| DEC-127 | J | One primary role with narrowly scoped director-granted permission exceptions. |
+| DEC-128 | J | Manager inherits eligible Staff and Digiter permissions only, restricted to assigned branches. |
+| DEC-129 | J | Director controls page, action, field and branch permissions; protected non-delegable actions. |
+| DEC-130 | J | Staff own completed sales and assigned pending tickets/orders within authorized scope. |
+| DEC-131 | J | Cashier confirms and reverses eligible manual payments, manages assigned registers and creates drafts; no independent POS checkout. |
+| DEC-132 | J | Separate requester and approver for sensitive operations, with documented single-director exceptions where permitted, fresh MFA and audit. |
+| DEC-133 | J | Accountant has scoped financial access and authorized accounting operations; never rewrites source sales, stock or payments. |
+| DEC-134 | J | Immediate authorization revalidation, appropriate session revocation, fresh MFA, audit and last-director protection. |
+
+| DEC-135 | K | All material business and security changes, selected sensitive reads and exports, separate technical logs. |
+| DEC-136 | K | Atomic mandatory business audit, separately persisted failed security events, fail closed for high-risk writes. |
+| DEC-137 | K | Append-only permissions, off-server encrypted archive and independently anchored checkpoints. |
+| DEC-138 | K | Linked adjustments and reversals, preserve originals and closed period controls. |
+| DEC-139 | K | Scheduled and on-demand checks with exception queue; no silent auto-repair. |
+| DEC-140 | K | Director oversight, accountant financial scope and delegated manager operational scope; audit views and exports. |
+| DEC-141 | K | Class-based retention, provisional 12-month security and 90-day technical logs; verify statutory retention and support legal holds. |
+| DEC-142 | K | Persistent severity-based alerts, assigned resolution, deduplication and escalation. |
+
+| DEC-143 | L | Unique SKU, independently stocked variants, optional barcodes and duplicate warnings with reviewed exceptions. |
+| DEC-144 | L | Base unit and purchase/sale conversions, whole or decimal quantities by product, historical snapshots. |
+| DEC-145 | L | Manager and director manage operational product master; Digiter manages public content, media, brands and categories under permissions. |
+| DEC-146 | L | Verify physical total, recheck, record supplier-error reason and flag; separately track billed, received and agreed amounts and resolve financial posting. |
+| DEC-147 | L | Capture actual quantities, damaged or short goods and receiving location separately from invoice. |
+| DEC-148 | L | Net purchase-value default, direct item allocation and approved weight, volume or quantity alternatives. |
+| DEC-149 | L | Manager appends omitted receipts only; preserve originals, version allocations and post controlled deltas. |
+| DEC-150 | L | Flag comparable supplier cost increases and decreases, separately report landed and average costs; persistent review queue; no automatic repricing. |
+| DEC-151 | L | Director sets three tiers, delegated manager permissions, approved branch overrides and effective-dated history; optional price suggestions only. |
+| DEC-152 | L | Best eligible tier under explicit quantity rules, no discount stacking by default, approval limits and below-cost floor. |
+| DEC-153 | L | Credit purchases, partial and full supplier settlements and advance payments with linked supplier ledger; detailed P controls pending. |
+| DEC-154 | L | Category-specific validated technical attributes, unit conversions, early serial and warranty flags, optional batch/lot tracking. |
+| DEC-155 | M | Spreadsheet-style table with controlled explicit adjustments and stock trace. |
+| DEC-156 | M | Absolute count plus safe arithmetic delta with preview, reason and stale-version safeguards. |
+| DEC-157 | M | Scoped count sessions with movement reconciliation, recount and approval. |
+| DEC-158 | M | Temporary allocation at payment initiation; protect confirmed/part-paid tickets and revalidate before expiry. |
+| DEC-159 | M | Configurable per channel with safe payment-state checks and authorized extensions. |
+| DEC-160 | M | Approve inter-branch; dispatch and actual receiving confirmation, partial receipts and discrepancy queue. |
+| DEC-161 | M | Moving average per warehouse, carry transfer value, specific identification where required and controlled cost deltas. |
+| DEC-162 | M | Capture required serials at receipt and supply, track custody and quarantine with optional lot. |
+| DEC-163 | M | Authorized requests, configurable thresholds, audit and accounting; import with preview and idempotency. |
+| DEC-164 | M | Per-warehouse low-stock thresholds and persistent alerts; designated online stock only. |
+| DEC-165 | N | Explicit approved credit exception, confirmed paid portion and approved receivable; no automatic unpaid checkout. |
+| DEC-166 | N | Anonymous fully paid immediate walk-in only; identifiable customer for credit, advances, delivery, warranty and orders. |
+| DEC-167 | N | Original staff or authorized assigned colleague, history preserved. |
+| DEC-168 | N | Director selects mode for new attempts, preserve existing attempts and verification; cash cashier confirmation in both. |
+| DEC-169 | N | Cashier or expressly authorized independent verifier checks terminal evidence, payer/reference as applicable. |
+| DEC-170 | N | Independent confirmation of additions, revise only unconfirmed components; active attempt reconciliation and version locking. |
+| DEC-171 | N | Snapshot accepted price, configurable expiry for unpaid tickets, no silent repricing after confirmed money. |
+| DEC-172 | N | Preserve money, cashier eligible reversal pre-checkout; cancel only with controlled financial disposition; post-checkout correction via P. |
+| DEC-173 | N | Configurable auto criteria with manual override, 80mm thermal and A4 initially, optional 58mm later. |
+| DEC-174 | N | Auto print to original configured workstation/format after commit, authenticated agent where supported, browser fallback and audited retry/reprint. |
+| DEC-175 | N | Optional clearly labeled non-final payment acknowledgement only for actually verified receipts and authorized staff, no final sales receipt before checkout. |
+| DEC-176 | N | Unified channel-aware completed sales history, separate pending/unsupplied and receipts, scoped KPIs and printable reports. |
+| DEC-177 | O | Public retail prices; verified wholesale/bulk eligibility and explicit quantity rules; no confidential costs. |
+| DEC-178 | O | Allow guest order with full name, address, phone and optional email; account registration not required. |
+| DEC-179 | O | Verified email-first flow, secure recovery, resume checkout or last safe page; prevent account enumeration. |
+| DEC-180 | O | Persistent cart, server repricing with explicit acceptance, pending order and identity before payment. |
+| DEC-181 | O | Launch unpaid preorders with configurable reservation and follow-up; staff converts only after valid payment/credit and fulfillment. |
+| DEC-182 | O | Recommend eligible branch/warehouse by availability, pickup preference or delivery area; authorized override; no silent split. |
+| DEC-183 | O | Reserve verified paid orders, separate fulfillment; full fulfillment initially with partial fulfillment schema ready. |
+| DEC-184 | O | Pickup, delivery quote/zone and installation request; transparent charges and separate service milestones. |
+| DEC-185 | O | Digiter manages modular page sections, backgrounds, themes, menus, media and SEO; preview/revision/publish permissions and safe content. |
+| DEC-186 | O | Persistent scoped alerts and sound for new orders; guest secure lookup and registered account order history. |
+| DEC-187 | O | Unpaid edits/cancellation under reservation rules; paid order changes via controlled adjustments/refunds and evidence. |
+| DEC-188 | O | Server-rendered public pages, slugs, canonical redirects, sitemap, product structured data, optimized media; private areas excluded. |
+
 ## Pending decisions
-SCZ-01I/J authentication, device and permission policies; SCZ-01K–T; exact schema, runtime paths/ports, hosting and OS, retention/recovery validation, Git branch protection, credit checkout exception, manual card authority, cashier reversal permissions, reservation duration, printer thresholds and routing, payment cancellation/refunds, detailed business limits and accounting treatment. Automatic checkout is approved by DEC-113; its implementation details remain open.
+SCZ-01P financial specification; SCZ-01Q–T; implementation-level reservation durations, credit limits, approval thresholds, printer configuration, device feasibility, provider verification, applicable tax and statutory retention, accountant-approved posting rules, detailed schema and final acceptance. No implementation authorized.
