@@ -1,6 +1,6 @@
 # SunChigoz cumulative decision register
 
-Status: SCZ-01A–R approved; S–T pending. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
+Status: SCZ-01A–S subsection decisions approved; T pending. IDs are stable and must not be reused. Historical rows retained; latest explicit supersession governs. Conversation-derived baseline; GitHub repository not independently verified.
 
 | ID | Subsection | Approved decision |
 |---|---|---|
@@ -238,8 +238,17 @@ Status: SCZ-01A–R approved; S–T pending. IDs are stable and must not be reus
 | DEC-227 | R | Six selectable themes for both portals: White & Blue, Blue & White, Green & White, White & Green, Dark Blue & White and Dark Mode; first colour dominant in paired themes. Supersedes DEC-011 and the three-theme count in DEC-217; original defaults retained. |
 | DEC-228 | R | Premium modern intuitive homepage and other public pages including About, Services and Contact; configurable shaped and coloured backgrounds with safe theme-aware CMS controls. |
 
+| DEC-229 | S | PSR-4/PSR-12, Laravel Pint, typed PHP business code, strict TypeScript, ESLint/Prettier and static analysis from foundation. |
+| DEC-230 | S | Consistent naming, lean domain modules, documented contracts and no speculative abstractions. |
+| DEC-231 | S | Short-lived feature/fix/docs branches after blueprint; protected main where supported, PR and passing CI; solo self-review documented. |
+| DEC-232 | S | Conventional Commits, meaningful stage commits, SemVer release tags and reproducible versioned artifacts. |
+| DEC-233 | S | Scope/risk/test checklist, independent review for high-risk changes when team available; documented solo review with no bypass of mandatory gates. |
+| DEC-234 | S | Commit lockfiles and examples, exclude secrets/data/generated dependencies; scans and least-privilege CI. |
+| DEC-235 | S | Stable DEC/FR IDs, ADRs, module contracts, migration/runbook/release notes; explicit impact and regression checks. |
+| DEC-236 | S | Separate stage packages and one-line Git commands, evidence of actual tests, scoped changes, deployment/rollback notes when applicable. |
+
 ## Supersession
 DEC-227 expands DEC-011 and the selectable-count portion of DEC-217 from three to six themes. The original historical rows are retained; DEC-217 defaults remain binding. DEC-228 extends public page design requirements. SCZ-01A, D and O are updated accordingly.
 
-## Pending decisions
-SCZ-01S–T; implementation-level reservation durations, credit limits, approval thresholds, printer configuration, device feasibility, provider verification, applicable tax and statutory retention, accountant-approved posting rules, detailed schema, solar engineering validation, final branding and acceptance. No implementation authorized.
+## Pending decisions and implementation settings
+SCZ-01T decisions pending. Implementation settings: runtime paths and ports, device/provider feasibility, exact schema, printer mappings, credit/reservation/approval limits, tax and statutory retention, accountant and solar validation, branding, workload measurement. No implementation or trading authorized.

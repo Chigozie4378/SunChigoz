@@ -1,6 +1,6 @@
 # SunChigoz development status
 
-Phase SCZ-01: planning. 18/20 subsections approved (90% of planning subsections, not application implementation). 228 decisions approved. No application implementation authorized or verified.
+Phase SCZ-01: planning. 19/20 subsections approved (95% of subsections, not application implementation). 236 decisions approved. Final subsection T pending.
 
 | Subsection | Topic | Status |
 |---|---|---|
@@ -22,7 +22,7 @@ Phase SCZ-01: planning. 18/20 subsections approved (90% of planning subsections,
 | SCZ-01P | Payments and financial operations | Approved |
 | SCZ-01Q | Solar calculator and AI | Approved |
 | SCZ-01R | Design and user experience | Approved |
-| SCZ-01S | Development standards and teamwork | Draft / in review |
+| SCZ-01S | Development standards and teamwork | Approved |
 | SCZ-01T | Testing and final approval | Draft / in review |
 
-Git: existing origin/main reported; remote not verified. Apply final Q, final R, draft S, draft T in order. Current package: draft T. No deferred Q decisions or R decisions; six themes supersede three (DEC-227); A, D and O amended. Open: device/provider feasibility, tax and statutory retention, accountant and solar professional validation, configurable operational thresholds, final logo/tokens, exact schema and acceptance. No implementation authorized.
+Git: origin/main reported; not independently verified. Current package: final S. Apply S then T then master consolidation. No deferred decisions in approved subsections. No application code authorized.
