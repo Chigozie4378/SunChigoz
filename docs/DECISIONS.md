@@ -1,6 +1,6 @@
 # SunChigoz cumulative decision register
 
-Status: SCZ-01A–K approved; L–T pending. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
+Status: SCZ-01A–L approved; M–T pending. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
 
 | ID | Subsection | Approved decision |
 |---|---|---|
@@ -151,5 +151,18 @@ Status: SCZ-01A–K approved; L–T pending. IDs are stable and must not be reus
 | DEC-141 | K | Class-based retention, provisional 12-month security and 90-day technical logs; verify statutory retention and support legal holds. |
 | DEC-142 | K | Persistent severity-based alerts, assigned resolution, deduplication and escalation. |
 
+| DEC-143 | L | Unique SKU, independently stocked variants, optional barcodes and duplicate warnings with reviewed exceptions. |
+| DEC-144 | L | Base unit and purchase/sale conversions, whole or decimal quantities by product, historical snapshots. |
+| DEC-145 | L | Manager and director manage operational product master; Digiter manages public content, media, brands and categories under permissions. |
+| DEC-146 | L | Verify physical total, recheck, record supplier-error reason and flag; separately track billed, received and agreed amounts and resolve financial posting. |
+| DEC-147 | L | Capture actual quantities, damaged or short goods and receiving location separately from invoice. |
+| DEC-148 | L | Net purchase-value default, direct item allocation and approved weight, volume or quantity alternatives. |
+| DEC-149 | L | Manager appends omitted receipts only; preserve originals, version allocations and post controlled deltas. |
+| DEC-150 | L | Flag comparable supplier cost increases and decreases, separately report landed and average costs; persistent review queue; no automatic repricing. |
+| DEC-151 | L | Director sets three tiers, delegated manager permissions, approved branch overrides and effective-dated history; optional price suggestions only. |
+| DEC-152 | L | Best eligible tier under explicit quantity rules, no discount stacking by default, approval limits and below-cost floor. |
+| DEC-153 | L | Credit purchases, partial and full supplier settlements and advance payments with linked supplier ledger; detailed P controls pending. |
+| DEC-154 | L | Category-specific validated technical attributes, unit conversions, early serial and warranty flags, optional batch/lot tracking. |
+
 ## Pending decisions
-SCZ-01L–T; credit checkout exception, manual card verification authority, pending ticket expiry and reservations, printer routing, detailed accounting and tax treatment, device feasibility, statutory retention, approval thresholds, exact schema and final acceptance. No implementation authorized.
+SCZ-01M–T; credit checkout exception, manual card verification authority, pending ticket expiry and reservations, printer routing, detailed accounting and tax treatment, device feasibility, statutory retention, approval thresholds, exact schema and final acceptance. No implementation authorized.
