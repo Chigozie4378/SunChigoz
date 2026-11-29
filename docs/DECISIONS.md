@@ -1,6 +1,6 @@
 # SunChigoz cumulative decision register
 
-Status: SCZ-01A–F approved; SCZ-01G draft. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
+Status: SCZ-01A–G approved; SCZ-01H draft. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
 
 | ID | Subsection | Approved decision |
 |---|---|---|
@@ -94,6 +94,23 @@ Status: SCZ-01A–F approved; SCZ-01G draft. IDs are stable and must not be reus
 | DEC-088 | F | Local mail catcher, staging allowlist and payment sandbox; live integrations production only. |
 | DEC-089 | F | SSH keys, named administrators, least privilege, TLS, private database and monitoring. |
 | DEC-090 | F | Plan for 4 vCPU, 8 GB RAM and 100 GB storage; adjust from measured workload. |
+| DEC-091 | G | BIGINT internal primary keys with opaque public identifiers where exposed. |
+| DEC-092 | G | DECIMAL(19,2) posted money and DECIMAL(19,6) intermediate unit values with deterministic rounding. |
+| DEC-093 | G | Decimal base units for divisible products and whole quantities for discrete products. |
+| DEC-094 | G | Append-oriented stock movement ledger, transactionally maintained balances and separate reservations. |
+| DEC-095 | G | Moving weighted average per product and warehouse for interchangeable goods; specific identification where required. |
+| DEC-096 | G | Serial number tracking where required, with optional batch and lot support. |
+| DEC-097 | G | Separate orders and fulfillment records with one unified sales ledger; accommodate future partial fulfillment structurally. |
+| DEC-098 | G | Independent payments, attempts, allocations and refunds with unique provider, event and idempotency keys. |
+| DEC-099 | G | Immutable balanced journals with linked customer and supplier subledgers and reconciled balances. |
+| DEC-100 | G | Immutable posted documents and snapshots, audited reversals, archive referenced master records. |
+| DEC-101 | G | Controlled file storage with database metadata and provision for future object storage. |
+| DEC-102 | G | Phased migrations by domain, no speculative future tables, constraints and tests from the first migration. |
+| DEC-103 | G | No ordinary payment-required checkout or final receipt until all required payment components are confirmed in manual or gateway mode; reconcile with previously approved credit policy before implementation. |
+| DEC-104 | G | Manual cash and bank transfer require cashier confirmation on the cashier workspace; manual transfer requires customer/payer name and last four reference digits before checkout. |
+| DEC-105 | G | Persist pending payment tickets and allow staff to serve other customers and resume tickets without losing payment state. |
+| DEC-106 | G | Update pending payment: confirmed amounts cannot be reduced or changed; additional amounts may be requested and confirmed separately; unconfirmed components can be changed subject to validation. |
+| DEC-107 | G | Cashier must reverse the applicable confirmation before a confirmed manual payment becomes unconfirmed and editable; retain history and distinguish verification reversal from refund or actual movement of money. |
 
 ## Pending decisions
-SCZ-01G database architecture choices, exact runtime patch versions and ports, hosting provider and OS release, retention and measured recovery validation, Git branching and protection, printer selection thresholds and hardware, detailed business limits and SCZ-01H–T remain open. No further approval is implied.
+SCZ-01H module contract choices; exact schema, runtime patch versions/ports, hosting provider and OS, retention, recovery validation, Git branching/protection, printer thresholds, credit checkout exception, manual card verification authority, cashier permissions, payment reversal/cancellation and checkout trigger, detailed business limits, and SCZ-01I–T remain open. No further approval implied.

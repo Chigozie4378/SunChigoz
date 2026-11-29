@@ -1,6 +1,6 @@
 # SCZ-01D — Functional requirements and feature prioritization
 
-Status: APPROVED | Version 1.0.0
+Status: APPROVED | Version 1.0.1 (payment requirements addendum from SCZ-01G)
 
 This catalogue preserves the original user requirements and approved decisions through DEC-066. IDs are stable; later detailed specifications may subdivide requirements without losing traceability. Items expressly described as proposed are not yet approved. SCZ identifies phases, DEC decisions, FR functional requirements, NFR non-functional requirements. No application code is authorized by this approval.
 
@@ -140,7 +140,7 @@ This catalogue preserves the original user requirements and approved decisions t
 - FR-POS-011: Proposed print safeguards: independent print jobs after successful commit, authorized reprint using original invoice, retry without financial or stock side effects, per-workstation printer profiles and browser fallback; exact local agent/hardware and audit details pending.
 
 ### PAY — SCZ-17
-- FR-PAY-001: Director switches manual/gateway modes; manual staff confirms receipt before checkout; cash and credit retain separate treatment.
+- FR-PAY-001: Director switches manual/gateway modes; cashier confirms manual cash and bank transfer before checkout; gateway electronic payments require provider verification; approved credit remains a separate policy pending reconciliation with DEC-103 (SCZ-01G).
 - FR-PAY-002: Manual card/transfer requires full customer/payer name and last four reference digits; full reference encouraged when available; suffix is not unique proof of payment.
 - FR-PAY-003: Local gateway simulator supports success, failure, pending, delay, duplicate notifications and recovery. Cannot confirm real production payments.
 - FR-PAY-004: Future Paystack integration (transfer, card, OPay where supported) and extensible provider adapters; exact providers/methods not yet verified or integrated.
@@ -243,3 +243,12 @@ Gates are deployment milestones, not a replacement for the existing SCZ-01–25 
 - Proposed engineering safeguard: failed printing or reprinting must not repeat checkout, charge, stock movement or accounting entry. Store the selected format and separate print status; allow controlled retries. Physical printer routing and silent print capability pending SCZ-01N/F.
 
 Exact monetary limits, dates, payment providers, tax treatment, technology versions, UI design, cashier/accountant details and full solar formulas remain open. D approval does not authorize coding: SCZ-01E–T still require completion.
+
+## SCZ-01G payment requirements addendum (DEC-103–107)
+- FR-POS-012: Durable pending payment tickets; release active salesperson cart, resume later without losing confirmed money or blocking subsequent customers.
+- FR-POS-013: Final checkout and receipt only after required payment confirmations and committed sale; explicit approved credit exception unresolved, not an ordinary bypass.
+- FR-PAY-007: Cashier confirmation for manual cash and transfer on cashier workspace; manual transfer requires payer/customer name and last four reference digits; gateway confirmation independently verified.
+- FR-PAY-008: Payment plan updates may modify unconfirmed amounts and add separate pending components; never reduce, overwrite or change confirmed money directly. New additions require confirmation.
+- FR-PAY-009: Authorized cashier reversal of manual confirmation before editing, immutable evidence and audit; distinguish reversal from refund, preserve actual money; post-sale corrections are separate audited financial operations.
+- FR-PAY-010: Pending ticket payment history, versioning, idempotency, late/superseded attempt reconciliation and nonblocking resumption.
+R1 acceptance gates include these requirements and minimum cashier confirmation/reversal workflow before real sales. See SCZ-01G G.11; exact approval, reservation, credit and post-sale policies N/P.
