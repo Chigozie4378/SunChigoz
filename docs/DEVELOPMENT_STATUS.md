@@ -1,6 +1,6 @@
 # SunChigoz development status
 
-Phase SCZ-01: planning. 12/20 subsections approved (60% of planning subsections, not application implementation). 154 decisions approved. No application implementation authorized or verified.
+Phase SCZ-01: planning. 14/20 subsections approved (70% of planning subsections, not application implementation). 176 decisions approved. No application implementation authorized or verified.
 
 | Subsection | Topic | Status |
 |---|---|---|
@@ -16,13 +16,13 @@ Phase SCZ-01: planning. 12/20 subsections approved (60% of planning subsections,
 | SCZ-01J | Roles and permissions | Approved |
 | SCZ-01K | Audit and accountability | Approved |
 | SCZ-01L | Purchases, catalogue and pricing | Approved |
-| SCZ-01M | Stock and inventory | Draft / in review |
-| SCZ-01N | POS and sales operations | Draft / in review |
-| SCZ-01O | E-commerce and CMS | Pending |
+| SCZ-01M | Stock and inventory | Approved |
+| SCZ-01N | POS and sales operations | Approved |
+| SCZ-01O | E-commerce and CMS | Draft / in review |
 | SCZ-01P | Payments and financial operations | Pending |
 | SCZ-01Q | Solar calculator and AI | Pending |
 | SCZ-01R | Design and user experience | Pending |
 | SCZ-01S | Development standards and teamwork | Pending |
 | SCZ-01T | Testing and final approval | Pending |
 
-Git: existing origin/main reported by user; remote not verified. A–J unchanged. Apply packages sequentially: final K, final L, draft M, draft N. Credit checkout exception, manual card confirmation, reservation timings, printer routing and detailed financial controls remain open for M/N/P. No application implementation authorized.
+Git: existing origin/main reported by user; remote not verified. A–L unchanged. Apply sequentially: final M, final N, draft O, draft P. Credit exception and POS policies approved. Open: precise reservation durations, discount and approval thresholds, printer hardware, detailed O/P financial and ecommerce rules, statutory verification, hardware feasibility, remaining Q–T. No implementation authorized.
