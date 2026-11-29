@@ -17,7 +17,7 @@ Phase SCZ-01: planning. 12/20 subsections approved (60% of planning subsections,
 | SCZ-01K | Audit and accountability | Approved |
 | SCZ-01L | Purchases, catalogue and pricing | Approved |
 | SCZ-01M | Stock and inventory | Draft / in review |
-| SCZ-01N | POS and sales operations | Pending |
+| SCZ-01N | POS and sales operations | Draft / in review |
 | SCZ-01O | E-commerce and CMS | Pending |
 | SCZ-01P | Payments and financial operations | Pending |
 | SCZ-01Q | Solar calculator and AI | Pending |
