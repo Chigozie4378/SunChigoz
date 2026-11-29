@@ -1,6 +1,6 @@
 # SunChigoz cumulative decision register
 
-Status: SCZ-01A–E approved; SCZ-01F draft. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
+Status: SCZ-01A–F approved; SCZ-01G draft. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
 
 | ID | Subsection | Approved decision |
 |---|---|---|
@@ -82,6 +82,18 @@ Status: SCZ-01A–E approved; SCZ-01F draft. IDs are stable and must not be reus
 | DEC-076 | E | Browser printing fallback and optional authenticated local print agent. |
 | DEC-077 | E | Keep XAMPP using separate supported runtimes and database as required. |
 | DEC-078 | E | Automated tests, static analysis, linting and CI required from the foundation. |
+| DEC-079 | F | Preserve current XAMPP; isolated PHP 8.5 runtime or separate XAMPP instance if required. |
+| DEC-080 | F | Separate MySQL 8.4 Windows service on unused loopback port; leave MariaDB untouched. |
+| DEC-081 | F | sunchigoz.test and inv.sunchigoz.test with trusted local HTTPS. |
+| DEC-082 | F | Independent installation .env or server configuration; one shared source tree; fail closed. |
+| DEC-083 | F | Dedicated Linux VPS with Nginx and PHP-FPM. |
+| DEC-084 | F | Separate private staging VPS. |
+| DEC-085 | F | CI-tested versioned artifact, staging first and manual production promotion. |
+| DEC-086 | F | Supervised database queue, scheduler and outbox with SSE capacity testing. |
+| DEC-087 | F | Encrypted daily backups plus off-server transaction logs; proposed DB RPO 15 minutes and RTO 4 hours; restore drills. |
+| DEC-088 | F | Local mail catcher, staging allowlist and payment sandbox; live integrations production only. |
+| DEC-089 | F | SSH keys, named administrators, least privilege, TLS, private database and monitoring. |
+| DEC-090 | F | Plan for 4 vCPU, 8 GB RAM and 100 GB storage; adjust from measured workload. |
 
 ## Pending decisions
-SCZ-01F infrastructure choices, exact runtime patch versions and available ports, local/production hosting topology, backup and recovery targets, Git branching and protection, printer selection thresholds and hardware, detailed business limits and SCZ-01G–T remain open. No further approval is implied.
+SCZ-01G database architecture choices, exact runtime patch versions and ports, hosting provider and OS release, retention and measured recovery validation, Git branching and protection, printer selection thresholds and hardware, detailed business limits and SCZ-01H–T remain open. No further approval is implied.
