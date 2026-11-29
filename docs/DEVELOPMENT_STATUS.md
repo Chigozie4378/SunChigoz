@@ -21,8 +21,8 @@ Phase SCZ-01: planning. 16/20 subsections approved (80% of planning subsections,
 | SCZ-01O | E-commerce and CMS | Approved |
 | SCZ-01P | Payments and financial operations | Approved |
 | SCZ-01Q | Solar calculator and AI | Draft / in review |
-| SCZ-01R | Design and user experience | Pending |
+| SCZ-01R | Design and user experience | Draft / in review |
 | SCZ-01S | Development standards and teamwork | Pending |
 | SCZ-01T | Testing and final approval | Pending |
 
-Git: existing origin/main reported; remote not verified. A–N unchanged. Apply final O, final P, draft Q, draft R in order. Current package: draft Q. No deferred O/P decisions. Open: actual provider capabilities; tax, statutory retention and qualified accountant validation; credit/approval/reservation settings; device feasibility; detailed schema, printer configuration and final acceptance. No implementation authorized.
+Git: existing origin/main reported; remote not verified. A–N unchanged. Apply final O, final P, draft Q, draft R in order. Current package: draft R. No deferred O/P decisions. Open: actual provider capabilities; tax, statutory retention and qualified accountant validation; credit/approval/reservation settings; device feasibility; detailed schema, printer configuration and final acceptance. No implementation authorized.
