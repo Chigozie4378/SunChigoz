@@ -1,6 +1,6 @@
 # SunChigoz cumulative decision register
 
-Status: SCZ-01A–J approved; K–T pending. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
+Status: SCZ-01A–K approved; L–T pending. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
 
 | ID | Subsection | Approved decision |
 |---|---|---|
@@ -142,5 +142,14 @@ Status: SCZ-01A–J approved; K–T pending. IDs are stable and must not be reus
 | DEC-133 | J | Accountant has scoped financial access and authorized accounting operations; never rewrites source sales, stock or payments. |
 | DEC-134 | J | Immediate authorization revalidation, appropriate session revocation, fresh MFA, audit and last-director protection. |
 
+| DEC-135 | K | All material business and security changes, selected sensitive reads and exports, separate technical logs. |
+| DEC-136 | K | Atomic mandatory business audit, separately persisted failed security events, fail closed for high-risk writes. |
+| DEC-137 | K | Append-only permissions, off-server encrypted archive and independently anchored checkpoints. |
+| DEC-138 | K | Linked adjustments and reversals, preserve originals and closed period controls. |
+| DEC-139 | K | Scheduled and on-demand checks with exception queue; no silent auto-repair. |
+| DEC-140 | K | Director oversight, accountant financial scope and delegated manager operational scope; audit views and exports. |
+| DEC-141 | K | Class-based retention, provisional 12-month security and 90-day technical logs; verify statutory retention and support legal holds. |
+| DEC-142 | K | Persistent severity-based alerts, assigned resolution, deduplication and escalation. |
+
 ## Pending decisions
-SCZ-01K–T; exact device enrollment, certificate lifecycle and hardware feasibility, detailed permission matrix and thresholds, credit checkout exception, manual card verification, reversals/refunds, stock reservation durations, printer routing, accounting and tax treatment, retention schedules, exact schema, infrastructure verification and final acceptance. All approved decisions remain binding.
+SCZ-01L–T; credit checkout exception, manual card verification authority, pending ticket expiry and reservations, printer routing, detailed accounting and tax treatment, device feasibility, statutory retention, approval thresholds, exact schema and final acceptance. No implementation authorized.

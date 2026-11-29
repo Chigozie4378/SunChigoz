@@ -1,9 +1,9 @@
 # SCZ-01K — Audit Trails, Data Integrity and Accountability
 
-Status: DRAFT | Version 0.1.0 | Approved baseline DEC-001–134
+Status: APPROVED | Version 1.0.0 | Approved decisions DEC-135–142
 
 ## K.1 Purpose and scope
-Audit is a business control, not merely an error log. Distinguish business audit, security events, technical diagnostics, authoritative stock movements, payment confirmations, accounting journals and reconciliation results. The latter three are business source records, never replaced by an audit log. Apply DEC-094, 099–100, 103–107, 111–115, 119–134. No new decision is approved by this draft.
+Audit is a business control, not merely an error log. Distinguish business audit, security events, technical diagnostics, authoritative stock movements, payment confirmations, accounting journals and reconciliation results. The latter three are business source records, never replaced by an audit log. Apply DEC-094, 099–100, 103–107, 111–115, 119–134. The decisions in the final approval section are binding.
 
 ## K.2 Event and data model
 Proposed audit event includes immutable ID, UTC occurred/recorded timestamps, business date where applicable, actor type/id (employee/customer/system/provider), initiating employee if applicable, device, branch/register, action code, entity type/id/version, outcome, reason, approval ID, correlation/causation ID, safe before/after field diffs, policy version and application release. Record only allowlisted fields; redact secrets, passwords, MFA codes, session tokens, card data, unnecessary personal details, raw webhook bodies and confidential payloads. Store approved evidence separately with restricted access and retention. System jobs have their own scoped identity, not fictitious staff attribution. Preserve event time, posting time and ingestion time; distinguish provider timestamps from locally verified time. Use structured logs with escaping and UTC clocks.
@@ -25,14 +25,19 @@ Proposed class-based schedules: statutory accounting/tax and transaction evidenc
 ## K.7 Acceptance criteria
 Reject missing mandatory business audit; failed transactions do not generate successful audit; failed security action remains traceable; direct audit edit/delete denied; restore verifies checkpoints; trace checkout from request through confirmation, sale, journal and print; concurrent reversal and checkout cannot both succeed inconsistently; duplicate events do not double post; audit filters enforce branch and field scope; reconciliation reports identify planted mismatch without rewriting it; privacy redaction, retention and legal hold tests; clock/timezone and correlation tests; alerts persist and deduplicate. No implementation or tests executed.
 
-## K.8 Decisions pending (recommended first)
-K1. Audit coverage: all material business/security changes, selected sensitive reads/exports and separate technical diagnostics / same with broader read logging subject to privacy review.
-K2. Audit integrity: atomic mandatory business audit, separately persisted failed security events, fail closed for high-risk writes / same with independent security log sink from day one.
-K3. Tamper evidence: append-only permissions, off-server encrypted archive and independently anchored checkpoints / same plus dedicated immutable storage service from foundation.
-K4. Historical correction: linked adjustments/reversals, preserve original and closed period controls / same plus director-approved formal period reopening when accounting rules permit.
-K5. Reconciliation: scheduled and on-demand checks with exception queue; no silent auto-repair / same with additional independent reviewer required for all financial exceptions.
-K6. Audit access: director full scoped oversight, accountant financial scope and delegated manager operational scope; log views/exports / director and accountant only initially.
-K7. Retention: class-based schedule, provisional 12-month security and 90-day technical targets, statutory retention verified and legal holds / shorter technical retention 30 days, security 12 months, other same controls.
-K8. Alerts: persistent severity-based alerts, assigned resolution, deduplication and escalation / same with daily director summary in addition.
+## K.8 Approved decisions
+
+| Decision | Topic | Approved policy |
+|---|---|---|
+| DEC-135 | K1. Audit coverage | All material business and security changes, selected sensitive reads and exports, separate technical logs |
+| DEC-136 | K2. Audit integrity | Atomic mandatory business audit, separately persisted failed security events, fail closed for high-risk writes |
+| DEC-137 | K3. Tamper protection | Append-only permissions, off-server encrypted archive and independently anchored checkpoints |
+| DEC-138 | K4. Historical corrections | Linked adjustments and reversals, preserve originals and closed period controls |
+| DEC-139 | K5. Reconciliation | Scheduled and on-demand checks with exception queue; no silent auto-repair |
+| DEC-140 | K6. Audit access | Director oversight, accountant financial scope and delegated manager operational scope; audit views and exports |
+| DEC-141 | K7. Retention | Class-based retention, provisional 12-month security and 90-day technical logs; verify statutory retention and support legal holds |
+| DEC-142 | K8. Integrity alerts | Persistent severity-based alerts, assigned resolution, deduplication and escalation |
+
+Approved selections govern this specification. Any remaining proposed field names, alert triggers, allocation mechanics, thresholds, detailed permissions, technical implementation and legal/accounting details are subject to later refinement; they do not authorize implementation or override the approved decisions.
 
 References: OWASP Logging Cheat Sheet https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html ; Nigeria Data Protection Act 2023 and NDPC guidance (verify applicable requirements before launch) https://ndpc.gov.ng/ .
