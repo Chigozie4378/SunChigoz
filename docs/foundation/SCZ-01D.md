@@ -1,6 +1,6 @@
 # SCZ-01D — Functional requirements and feature prioritization
 
-Status: APPROVED | Version 1.0.1 (payment requirements addendum from SCZ-01G)
+Status: APPROVED | Version 1.0.2 (SCZ-01G payment addendum and SCZ-01R design amendment)
 
 This catalogue preserves the original user requirements and approved decisions through DEC-066. IDs are stable; later detailed specifications may subdivide requirements without losing traceability. Items expressly described as proposed are not yet approved. SCZ identifies phases, DEC decisions, FR functional requirements, NFR non-functional requirements. No application code is authorized by this approval.
 
@@ -41,6 +41,12 @@ This catalogue preserves the original user requirements and approved decisions t
 - FR-UI-008: Consistent modern calendar/date picker components.
 - FR-UI-009: Responsive across device screen sizes.
 - FR-UI-010: Reusable record tables with header filters, search, date range where applicable, sorting and pagination; avoid irrelevant filters.
+
+- FR-UI-011: Blue & White theme (blue dominant).
+- FR-UI-012: White & Green theme (white dominant).
+- FR-UI-013: Dark Blue & White theme (deep navy dominant).
+- FR-UI-014: All six themes selectable on both portals; first colour dominant in paired themes; management White & Blue, storefront Green & White by default; shared semantic tokens and verified contrast. DEC-227 supersedes previous theme count.
+- FR-UI-015: Premium modern public pages including Home, About, Services and Contact with safe CMS-configurable shaped and coloured section backgrounds (DEC-228).
 
 ### ORG — SCZ-02–04
 - FR-ORG-001: One company, initially one branch/default warehouse; future multiple branches and warehouses.
@@ -208,7 +214,7 @@ This catalogue preserves the original user requirements and approved decisions t
 | NFR-INT-001 | No duplicate sales/payments/movements, negative physical stock or unauthorized changes; atomic critical workflows and reconciliation. |
 | NFR-PERF-001 | Efficient indexed queries, pagination, optimized media and caching where appropriate; measurable workload targets in SCZ-01T. |
 | NFR-MOD-001 | Clear module ownership, shared contracts, no unnecessary changes to existing working features. |
-| NFR-UX-001 | Responsive, consistent three-theme design, keyboard access and accessibility targets to be specified. |
+| NFR-UX-001 | Responsive, consistent six-theme design, keyboard access and WCAG 2.2 AA target. |
 | NFR-AUD-001 | Traceable stock, finance, policy, permissions and sensitive operations; corrections append audit history. |
 | NFR-ENV-001 | Same code across environments, isolated databases/secrets, simulator cannot verify production payments. |
 | NFR-AI-001 | AI optional and permission-aware, privacy and failure isolation; deterministic financial and solar calculations remain authoritative. |

@@ -1,6 +1,6 @@
 # SunChigoz cumulative decision register
 
-Status: SCZ-01A–Q approved; R–T pending. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
+Status: SCZ-01A–R approved; S–T pending. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
 
 | ID | Subsection | Approved decision |
 |---|---|---|
@@ -225,6 +225,21 @@ Status: SCZ-01A–Q approved; R–T pending. IDs are stable and must not be reus
 | DEC-214 | Q | Permission-scoped read-only analysis and draft recommendations; never autonomous business writes. |
 | DEC-215 | Q | Replaceable provider, external authorization, prompt-injection defenses, minimal data, budgets, audit and graceful disable. |
 | DEC-216 | Q | Defined role metrics early; advisory forecasts later with evaluation, uncertainty and no auto-purchase. |
+| DEC-217 | R | White/blue management and green/white storefront by default; all three selectable. |
+| DEC-218 | R | Shared semantic design tokens; per-user preference plus safe pre-login device preference; contrast verified. |
+| DEC-219 | R | Expanded, compact icon rail and fully hidden desktop; mobile drawer; persist safe preferences across logout. |
+| DEC-220 | R | Sidebar link filter plus separate permission-scoped global page/record search with keyboard controls. |
+| DEC-221 | R | Fixed table headings and filter region, responsive tables, compact KPIs, shared components and keyboard-friendly POS. |
+| DEC-222 | R | Shared date/range picker, DD/MM/YYYY display, ISO API dates, Africa/Lagos business timezone; NGN. |
+| DEC-223 | R | Wide desktop search and mega menu; mobile right drawer with X/swipe-left and bottom navigation, accessible alternatives. |
+| DEC-224 | R | Horizontal product listings, white media frames, image/video gallery, zoom, live suggestions and inline quantity controls. |
+| DEC-225 | R | WCAG 2.2 AA target for both portals, keyboard and screen reader testing, contrast/reflow/reduced motion. |
+| DEC-226 | R | Prototype core screens, shared component library, responsive/theme visual regression and task-flow tests; final logo and tokens reviewed separately. |
+| DEC-227 | R | Six selectable themes for both portals: White & Blue, Blue & White, Green & White, White & Green, Dark Blue & White and Dark Mode; first colour dominant in paired themes. Supersedes DEC-011 and the three-theme count in DEC-217; original defaults retained. |
+| DEC-228 | R | Premium modern intuitive homepage and other public pages including About, Services and Contact; configurable shaped and coloured backgrounds with safe theme-aware CMS controls. |
+
+## Supersession
+DEC-227 expands DEC-011 and the selectable-count portion of DEC-217 from three to six themes. The original historical rows are retained; DEC-217 defaults remain binding. DEC-228 extends public page design requirements. SCZ-01A, D and O are updated accordingly.
 
 ## Pending decisions
-SCZ-01R–T; implementation-level reservation durations, credit limits, approval thresholds, printer configuration, device feasibility, provider verification, applicable tax and statutory retention, accountant-approved posting rules, detailed schema, solar engineering validation, final branding and acceptance. No implementation authorized.
+SCZ-01S–T; implementation-level reservation durations, credit limits, approval thresholds, printer configuration, device feasibility, provider verification, applicable tax and statutory retention, accountant-approved posting rules, detailed schema, solar engineering validation, final branding and acceptance. No implementation authorized.
