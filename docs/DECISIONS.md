@@ -1,6 +1,6 @@
 # SunChigoz cumulative decision register
 
-Status: SCZ-01A–S subsection decisions approved; T pending. IDs are stable and must not be reused. Historical rows retained; latest explicit supersession governs. Conversation-derived baseline; GitHub repository not independently verified.
+Status: SCZ-01A–T subsection decisions approved; final consolidated approval pending. IDs are stable and must not be reused. Historical rows retained; latest explicit supersession governs. Conversation-derived baseline; GitHub repository not independently verified.
 
 | ID | Subsection | Approved decision |
 |---|---|---|
@@ -247,8 +247,17 @@ Status: SCZ-01A–S subsection decisions approved; T pending. IDs are stable and
 | DEC-235 | S | Stable DEC/FR IDs, ADRs, module contracts, migration/runbook/release notes; explicit impact and regression checks. |
 | DEC-236 | S | Separate stage packages and one-line Git commands, evidence of actual tests, scoped changes, deployment/rollback notes when applicable. |
 
+| DEC-237 | T | Automated tests from SCZ-02: unit, actual MySQL integration, contract, frontend, browser, security and accessibility. |
+| DEC-238 | T | Mandatory end-to-end integrity and concurrency/recovery scenarios per module before relevant release. |
+| DEC-239 | T | Provisional 80% changed domain/service line coverage with explicit critical-path tests; no coverage-only acceptance. |
+| DEC-240 | T | Adopt proposed public p75 and management p95 budgets as measured targets; define representative workload and test before release. |
+| DEC-241 | T | ASVS Level 2 plus high-risk controls, WCAG 2.2 AA target across six themes, manual and automated checks; block critical/high exploitable issues. |
+| DEC-242 | T | Test backup restore, 15-min RPO/4-hour RTO targets, compatible rollback and payment reconciliation before real operations. |
+| DEC-243 | T | R0–R5 gates, mandatory CI/staging checks, manual promotion, no waived critical integrity gates; optional scope explicitly deferred. |
+| DEC-244 | T | Consolidate A–T, register, roadmap, open settings and traceability; explicit user approval before SCZ-02; no coding or live trading implied. |
+
 ## Supersession
 DEC-227 expands DEC-011 and the selectable-count portion of DEC-217 from three to six themes. The original historical rows are retained; DEC-217 defaults remain binding. DEC-228 extends public page design requirements. SCZ-01A, D and O are updated accordingly.
 
 ## Pending decisions and implementation settings
-SCZ-01T decisions pending. Implementation settings: runtime paths and ports, device/provider feasibility, exact schema, printer mappings, credit/reservation/approval limits, tax and statutory retention, accountant and solar validation, branding, workload measurement. No implementation or trading authorized.
+No deferred subsection decisions. Final consolidated blueprint approval and SCZ-02 authorization pending. Implementation settings: runtime paths and ports, device/provider feasibility, exact schema, printer mappings, credit/reservation/approval limits, tax and statutory retention, accountant and solar validation, branding, workload measurement. No implementation or trading authorized.
