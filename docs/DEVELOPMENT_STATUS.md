@@ -1,6 +1,6 @@
 # SunChigoz development status
 
-Phase SCZ-01: planning. 4/20 subsections approved (20% of planning subsections, not application implementation). 66 decisions approved. No application implementation authorized or verified.
+Phase SCZ-01: planning. 5/20 subsections approved (25% of planning subsections, not application implementation). 78 decisions approved. No application implementation authorized or verified.
 
 | Subsection | Topic | Status |
 |---|---|---|
@@ -8,8 +8,8 @@ Phase SCZ-01: planning. 4/20 subsections approved (20% of planning subsections, 
 | SCZ-01B | Organization, branches and warehouses | Approved |
 | SCZ-01C | Business policies and operational rules | Approved |
 | SCZ-01D | Functional requirements and feature prioritization | Approved |
-| SCZ-01E | Architecture and technology stack | Draft / in review |
-| SCZ-01F | Environments and infrastructure | Pending |
+| SCZ-01E | Architecture and technology stack | Approved |
+| SCZ-01F | Environments and infrastructure | Draft / in review |
 | SCZ-01G | Database architecture | Pending |
 | SCZ-01H | Module dependencies | Pending |
 | SCZ-01I | Authentication and security | Pending |
@@ -25,4 +25,4 @@ Phase SCZ-01: planning. 4/20 subsections approved (20% of planning subsections, 
 | SCZ-01S | Development standards and teamwork | Pending |
 | SCZ-01T | Testing and final approval | Pending |
 
-Git: user previously reported successful push to origin/main. Remote state and later package installation not independently verified. This cumulative package preserves A–C, finalizes D, updates the register and adds draft E. Next: approve SCZ-01E, then SCZ-01F. No source code or database implementation authorized.
+Git: user previously reported successful push to origin/main. Remote state and later package installation not independently verified. This cumulative package preserves A–D byte-for-byte, finalizes E, updates the register and adds draft F. Next: approve SCZ-01F and then SCZ-01G. No application source code, environment changes or database implementation authorized.

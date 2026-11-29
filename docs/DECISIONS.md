@@ -1,6 +1,6 @@
 # SunChigoz cumulative decision register
 
-Status: SCZ-01A–D approved; SCZ-01E draft. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
+Status: SCZ-01A–E approved; SCZ-01F draft. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
 
 | ID | Subsection | Approved decision |
 |---|---|---|
@@ -60,7 +60,6 @@ Status: SCZ-01A–D approved; SCZ-01E draft. IDs are stable and must not be reus
 | DEC-054 | C | Central configurable approval workflows with amount and permission limits. |
 | DEC-055 | C | Director-only business settings, with explicitly delegated low-risk settings. |
 | DEC-056 | C | Provide one-line Git Bash commands for each development stage and progress update, using actual files. |
-
 | DEC-057 | D | Internal inventory and POS as first operational release. |
 | DEC-058 | D | Public preorder and pay at office before live payment integration. |
 | DEC-059 | D | Core double-entry accounting and reconciliation before real sales; full interface later. |
@@ -71,6 +70,18 @@ Status: SCZ-01A–D approved; SCZ-01E draft. IDs are stable and must not be reus
 | DEC-064 | D | Collect customer details and create pending order before online payment. |
 | DEC-065 | D | Thermal receipts for small purchases and A4 sales invoices for large purchases. |
 | DEC-066 | D | Automatic receipt format selection with manual override before checkout. |
+| DEC-067 | E | Lean actual Laravel 13 with modular Mini Laravel style. |
+| DEC-068 | E | PHP 8.5 with PHP 8.4 fallback if compatibility requires. |
+| DEC-069 | E | MySQL 8.4 LTS across all environments. |
+| DEC-070 | E | ORM and query builder with explicit transactional queries for critical operations. |
+| DEC-071 | E | Single modular monolith, one repository and two separately secured entry points. |
+| DEC-072 | E | Server-rendered storefront plus Vue 3 and TypeScript; server-routed management shell with Vue components. |
+| DEC-073 | E | Same-origin JSON, versioned external API and documented contracts. |
+| DEC-074 | E | Database queue and durable outbox initially; add Redis when needed. |
+| DEC-075 | E | Authenticated Server-Sent Events with polling fallback. |
+| DEC-076 | E | Browser printing fallback and optional authenticated local print agent. |
+| DEC-077 | E | Keep XAMPP using separate supported runtimes and database as required. |
+| DEC-078 | E | Automated tests, static analysis, linting and CI required from the foundation. |
 
 ## Pending decisions
-SCZ-01E technical choices, exact runtime versions, Git branching and protection, printer selection thresholds and hardware, detailed business limits and SCZ-01F–T remain open. No further approval is implied.
+SCZ-01F infrastructure choices, exact runtime patch versions and available ports, local/production hosting topology, backup and recovery targets, Git branching and protection, printer selection thresholds and hardware, detailed business limits and SCZ-01G–T remain open. No further approval is implied.
