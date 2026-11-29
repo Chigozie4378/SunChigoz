@@ -1,6 +1,6 @@
 # SunChigoz cumulative decision register
 
-Status: SCZ-01A–G approved; SCZ-01H draft. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
+Status: SCZ-01A–H approved; SCZ-01I/J proposed next. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
 
 | ID | Subsection | Approved decision |
 |---|---|---|
@@ -112,5 +112,17 @@ Status: SCZ-01A–G approved; SCZ-01H draft. IDs are stable and must not be reus
 | DEC-106 | G | Update pending payment: confirmed amounts cannot be reduced or changed; additional amounts may be requested and confirmed separately; unconfirmed components can be changed subject to validation. |
 | DEC-107 | G | Cashier must reverse the applicable confirmation before a confirmed manual payment becomes unconfirmed and editable; retain history and distinguish verification reversal from refund or actual movement of money. |
 
+| DEC-108 | H | Explicit domain-owned modules in one Laravel monolith with lightweight shared kernel. |
+| DEC-109 | H | Use owner services for writes; allow controlled cross-domain read projections. |
+| DEC-110 | H | Typed DTOs, value objects and explicit service methods; no shared mutable ORM models. |
+| DEC-111 | H | Workflow coordinator with participants in one local database transaction; no independent commits or external network calls under locks. |
+| DEC-112 | H | Synchronous critical postings and durable outbox for post-commit side effects with idempotent consumers. |
+| DEC-113 | H | Automatically finalize checkout after all required confirmations and successful final validation; failed validation remains pending. |
+| DEC-114 | H | Cashier owns drawer and confirmation workflow; Payments owns payment state and receipts; Accounting owns journals. |
+| DEC-115 | H | Authorized read services and purpose-built projections when justified; all filtered by scope. |
+| DEC-116 | H | Provider-specific adapters behind normalized contracts where appropriate. |
+| DEC-117 | H | Module registry, dependency tests, contract tests and CI enforcement from the foundation. |
+| DEC-118 | H | Batch two or more related blueprint subsections where practical; retain separate downloadable packages, decision references and Git commits. |
+
 ## Pending decisions
-SCZ-01H module contract choices; exact schema, runtime patch versions/ports, hosting provider and OS, retention, recovery validation, Git branching/protection, printer thresholds, credit checkout exception, manual card verification authority, cashier permissions, payment reversal/cancellation and checkout trigger, detailed business limits, and SCZ-01I–T remain open. No further approval implied.
+SCZ-01I/J authentication, device and permission policies; SCZ-01K–T; exact schema, runtime paths/ports, hosting and OS, retention/recovery validation, Git branch protection, credit checkout exception, manual card authority, cashier reversal permissions, reservation duration, printer thresholds and routing, payment cancellation/refunds, detailed business limits and accounting treatment. Automatic checkout is approved by DEC-113; its implementation details remain open.

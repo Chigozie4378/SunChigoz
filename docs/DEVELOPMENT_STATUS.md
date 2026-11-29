@@ -1,6 +1,6 @@
 # SunChigoz development status
 
-Phase SCZ-01: planning. 7/20 subsections approved (35% of planning subsections, not application implementation). 107 decisions approved. No application implementation authorized or verified.
+Phase SCZ-01: planning. 8/20 subsections approved (40% of planning subsections, not application implementation). 118 decisions approved. No application implementation authorized or verified.
 
 | Subsection | Topic | Status |
 |---|---|---|
@@ -11,7 +11,7 @@ Phase SCZ-01: planning. 7/20 subsections approved (35% of planning subsections, 
 | SCZ-01E | Architecture and technology stack | Approved |
 | SCZ-01F | Environments and infrastructure | Approved |
 | SCZ-01G | Database architecture | Approved |
-| SCZ-01H | Module dependencies | Draft / in review |
+| SCZ-01H | Module dependencies | Approved |
 | SCZ-01I | Authentication and security | Pending |
 | SCZ-01J | Roles and permissions | Pending |
 | SCZ-01K | Audit and accountability | Pending |
@@ -25,4 +25,4 @@ Phase SCZ-01: planning. 7/20 subsections approved (35% of planning subsections, 
 | SCZ-01S | Development standards and teamwork | Pending |
 | SCZ-01T | Testing and final approval | Pending |
 
-Git: user previously reported successful push to origin/main. Remote state and later package installation not independently verified. This cumulative package preserves A–C and E–F byte-for-byte, adds a targeted D requirements addendum and manual confirmation clarification, finalizes G, updates register/status and adds draft H. Next: approve SCZ-01H, then SCZ-01I. Credit checkout exception and detailed cashier/payment rules remain open for N/P. No application source code, environment changes or database implementation authorized.
+Git: existing origin/main reported by user; remote not verified. SCZ-01A–G unchanged from prior package. H finalized; I/J reviewed together, separate draft packages and commits. No application implementation authorized. Credit checkout exception and detailed cashier/payment policies remain open for N/P.
