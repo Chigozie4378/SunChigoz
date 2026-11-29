@@ -1,6 +1,6 @@
 # SunChigoz cumulative decision register
 
-Status: SCZ-01A–L approved; M–T pending. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
+Status: SCZ-01A–M approved; N–T pending. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
 
 | ID | Subsection | Approved decision |
 |---|---|---|
@@ -163,6 +163,16 @@ Status: SCZ-01A–L approved; M–T pending. IDs are stable and must not be reus
 | DEC-152 | L | Best eligible tier under explicit quantity rules, no discount stacking by default, approval limits and below-cost floor. |
 | DEC-153 | L | Credit purchases, partial and full supplier settlements and advance payments with linked supplier ledger; detailed P controls pending. |
 | DEC-154 | L | Category-specific validated technical attributes, unit conversions, early serial and warranty flags, optional batch/lot tracking. |
+| DEC-155 | M | Spreadsheet-style table with controlled explicit adjustments and stock trace. |
+| DEC-156 | M | Absolute count plus safe arithmetic delta with preview, reason and stale-version safeguards. |
+| DEC-157 | M | Scoped count sessions with movement reconciliation, recount and approval. |
+| DEC-158 | M | Temporary allocation at payment initiation; protect confirmed/part-paid tickets and revalidate before expiry. |
+| DEC-159 | M | Configurable per channel with safe payment-state checks and authorized extensions. |
+| DEC-160 | M | Approve inter-branch; dispatch and actual receiving confirmation, partial receipts and discrepancy queue. |
+| DEC-161 | M | Moving average per warehouse, carry transfer value, specific identification where required and controlled cost deltas. |
+| DEC-162 | M | Capture required serials at receipt and supply, track custody and quarantine with optional lot. |
+| DEC-163 | M | Authorized requests, configurable thresholds, audit and accounting; import with preview and idempotency. |
+| DEC-164 | M | Per-warehouse low-stock thresholds and persistent alerts; designated online stock only. |
 
 ## Pending decisions
-SCZ-01M–T; credit checkout exception, manual card verification authority, pending ticket expiry and reservations, printer routing, detailed accounting and tax treatment, device feasibility, statutory retention, approval thresholds, exact schema and final acceptance. No implementation authorized.
+SCZ-01N–T; credit checkout exception and detailed POS controls awaiting N approval. Exact reservation durations, monetary thresholds, printer configuration, device feasibility, statutory requirements, detailed schema and final acceptance remain open. No implementation authorized.
