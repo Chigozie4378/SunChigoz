@@ -13,7 +13,7 @@ Phase SCZ-01: planning. 8/20 subsections approved (40% of planning subsections, 
 | SCZ-01G | Database architecture | Approved |
 | SCZ-01H | Module dependencies | Approved |
 | SCZ-01I | Authentication and security | Draft / in review |
-| SCZ-01J | Roles and permissions | Pending |
+| SCZ-01J | Roles and permissions | Draft / in review |
 | SCZ-01K | Audit and accountability | Pending |
 | SCZ-01L | Purchases, catalogue and pricing | Pending |
 | SCZ-01M | Stock and inventory | Pending |
