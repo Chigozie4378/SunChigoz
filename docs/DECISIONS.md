@@ -1,6 +1,6 @@
 # SunChigoz cumulative decision register
 
-Status: SCZ-01A–N approved; O–T pending. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
+Status: SCZ-01A–Q approved; R–T pending. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
 
 | ID | Subsection | Approved decision |
 |---|---|---|
@@ -185,6 +185,46 @@ Status: SCZ-01A–N approved; O–T pending. IDs are stable and must not be reus
 | DEC-174 | N | Auto print to original configured workstation/format after commit, authenticated agent where supported, browser fallback and audited retry/reprint. |
 | DEC-175 | N | Optional clearly labeled non-final payment acknowledgement only for actually verified receipts and authorized staff, no final sales receipt before checkout. |
 | DEC-176 | N | Unified channel-aware completed sales history, separate pending/unsupplied and receipts, scoped KPIs and printable reports. |
+| DEC-177 | O | Public retail prices; verified wholesale/bulk eligibility and explicit quantity rules; no confidential costs. |
+| DEC-178 | O | Allow guest order with full name, address, phone and optional email; account registration not required. |
+| DEC-179 | O | Verified email-first flow, secure recovery, resume checkout or last safe page; prevent account enumeration. |
+| DEC-180 | O | Persistent cart, server repricing with explicit acceptance, pending order and identity before payment. |
+| DEC-181 | O | Launch unpaid preorders with configurable reservation and follow-up; staff converts only after valid payment/credit and fulfillment. |
+| DEC-182 | O | Recommend eligible branch/warehouse by availability, pickup preference or delivery area; authorized override; no silent split. |
+| DEC-183 | O | Reserve verified paid orders, separate fulfillment; full fulfillment initially with partial fulfillment schema ready. |
+| DEC-184 | O | Pickup, delivery quote/zone and installation request; transparent charges and separate service milestones. |
+| DEC-185 | O | Digiter manages modular page sections, backgrounds, themes, menus, media and SEO; preview/revision/publish permissions and safe content. |
+| DEC-186 | O | Persistent scoped alerts and sound for new orders; guest secure lookup and registered account order history. |
+| DEC-187 | O | Unpaid edits/cancellation under reservation rules; paid order changes via controlled adjustments/refunds and evidence. |
+| DEC-188 | O | Server-rendered public pages, slugs, canonical redirects, sitemap, product structured data, optimized media; private areas excluded. |
+| DEC-189 | P | Cashier confirms actual cash and transfer; payer name and last four reference digits for transfer; independent manual card verifier and terminal evidence; full reference where available. |
+| DEC-190 | P | Verify server-side provider identity, amount, currency, account and unique transaction reference; signed webhook where supported, polling/reconciliation and recovery; simulator isolated. |
+| DEC-191 | P | Record tender, change and net retained cash; verified excess transfer/card separately held for authorized refund or identifiable customer advance; no automatic revenue or debt. |
+| DEC-192 | P | Keep ticket pending until covered, or explicit approved credit with exposure checks; configurable limits and due dates, no automatic debt. |
+| DEC-193 | P | Audited change-payment workflow preserving sale, stock and invoice; reverse/reallocate confirmed amounts only with verified evidence and authorized financial delta postings. |
+| DEC-194 | P | Partial/full settlement with explicit allocation to debts or oldest-due default; separate settlement receipt; no new product sale. |
+| DEC-195 | P | Separate advance liability and receipt history; authorized application/refund, never automatically net against debt. |
+| DEC-196 | P | Credit invoices, partial/full payments and advances with explicit allocations, reconciliation and approval; no duplicate purchase posting. |
+| DEC-197 | P | Assigned cashier opens register with counted float, tracks cash in/out and counts closing cash; independent registers; controlled day closure. |
+| DEC-198 | P | Compare expected versus counted cash; separately reconcile card/transfer to actual provider/bank evidence; discrepancies require resolution or approved exception. |
+| DEC-199 | P | Authorized expense/disbursement and register/bank transfers with evidence and approvals; no editing cash balance directly. |
+| DEC-200 | P | Original invoice and remaining returnable quantity; inspection, serial check, quarantine/acceptance, linked correction; replacement price difference settled or approved credit. |
+| DEC-201 | P | Original payment method where practical; approved alternative; separate approval and disbursement, verified outcome and pending recovery; no duplicate refund. |
+| DEC-202 | P | Accrual-oriented double-entry foundation, control accounts and linked subledgers before real sales; accountant validates tax, recognition and posting rules. |
+| DEC-203 | P | Separate operating day and accounting periods; immutable journals, adjusting/reversing entries, authorized lock/reopen rules and audit. |
+| DEC-204 | P | R1 cash/register, receipts, receivables/payables, sales/COGS, trial balance and reconciliations; full accountant interface and financial statements later. |
+| DEC-205 | P | Director configures amount, role and scope limits, independent sensitive approvals, fresh MFA and audit; default deny absent policy. |
+| DEC-206 | P | Persistent queues for unmatched/late payments, failed checkout, duplicate evidence, refund uncertainty, stock and ledger mismatches; no silent repair. |
+| DEC-207 | Q | Complete staff calculator in SCZ-22; basic public calculator after staff validation; hybrid, off-grid, backup and portable power stations. |
+| DEC-208 | Q | Editable appliance templates, measured/nameplate loads, concurrent/surge and backup profiles; explicit assumptions. |
+| DEC-209 | Q | Versioned deterministic sizing, location/month resource or labeled manual assumptions, uncertainty and qualified installer validation. |
+| DEC-210 | Q | Hard compatibility gates using verified technical specs; unknown required data blocks verified recommendation. |
+| DEC-211 | Q | Both meet safety constraints; budget versus autonomy, headroom, warranty and upgradeability; explain tradeoffs. |
+| DEC-212 | Q | Save versioned calculations; staff converts to authorized quotation using live prices/availability; public requests quote. |
+| DEC-213 | Q | Grounded catalogue/FAQ and calculator explanation, secure own-order access and human escalation. |
+| DEC-214 | Q | Permission-scoped read-only analysis and draft recommendations; never autonomous business writes. |
+| DEC-215 | Q | Replaceable provider, external authorization, prompt-injection defenses, minimal data, budgets, audit and graceful disable. |
+| DEC-216 | Q | Defined role metrics early; advisory forecasts later with evaluation, uncertainty and no auto-purchase. |
 
 ## Pending decisions
-SCZ-01O–T; e-commerce visibility and fulfillment policies; detailed cashier/accounting, payment corrections, credit limits, refund and supplier settlement rules. Exact reservation durations, monetary thresholds, printer configuration, device feasibility, statutory requirements, detailed schema and final acceptance remain open. No implementation authorized.
+SCZ-01R–T; implementation-level reservation durations, credit limits, approval thresholds, printer configuration, device feasibility, provider verification, applicable tax and statutory retention, accountant-approved posting rules, detailed schema, solar engineering validation, final branding and acceptance. No implementation authorized.

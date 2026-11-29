@@ -1,6 +1,6 @@
 # SCZ-01Q — Solar Calculator, Artificial Intelligence and Business Analytics
 
-Status: DRAFT | Version 0.1.0 | Approved baseline DEC-001–206. New decisions require approval. No implementation authorized.
+Status: APPROVED | Version 1.0.0 | DEC-207–216 approved. No deferred decisions. No implementation authorized.
 
 ## Q.1 Scope and sequence
 Complete staff solar calculator in SCZ-22 (not an earlier partial calculator); basic public calculator after staff validation. R4 advanced operations, R5 AI and advanced analytics. Catalogue already captures technical attributes; no speculative tables before needed. Basic role dashboards SCZ-21 and R1 controls remain earlier. Solar calculations, business metrics and prices are deterministic services; AI is optional explanation and assistance, never source of truth. Support hybrid, off-grid and backup configurations, non-hybrid with external charge controller, portable power stations/solar generators. Grid-tied/export-specific engineering deferred until validated. All outputs preliminary estimates, not installation approval.
@@ -27,19 +27,17 @@ SCZ-21 role dashboards: sales, payment, cash, margin, inventory, orders and reco
 - PVWatts: https://pvwatts.nlr.gov/ — grid-connected solar production estimates, variability.
 - OWASP prompt injection guidance: https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html — external permissions and least privilege.
 
-## Decisions awaiting approval
+## Approved decisions
 
-| Ref | Topic | Recommended | Alternative |
-|---|---|---|---|
-| Q1 | Calculator scope | Complete staff calculator in SCZ-22; basic public calculator after staff validation; hybrid, off-grid, backup and portable power stations | Same sequence; defer portable power stations to a later release |
-| Q2 | Load inputs | Editable appliance templates, measured/nameplate loads, concurrent/surge and backup profiles; explicit assumptions | Same with staff-only advanced load profiles |
-| Q3 | Solar resource and sizing | Versioned deterministic sizing, location/month resource or labeled manual assumptions, uncertainty and qualified installer validation | Manual solar resource initially, vetted dataset later |
-| Q4 | Equipment compatibility | Hard compatibility gates using verified technical specs; unknown required data blocks verified recommendation | Same with manual professional review of every proposed equipment bundle |
-| Q5 | Standard/premium | Both meet safety constraints; budget versus autonomy, headroom, warranty and upgradeability; explain tradeoffs | Single best-fit configuration initially, premium later |
-| Q6 | Quotations | Save versioned calculations; staff converts to authorized quotation using live prices/availability; public requests quote | Save calculations and manual quote creation only initially |
-| Q7 | Customer AI | Grounded catalogue/FAQ and calculator explanation, secure own-order access and human escalation | Catalogue and FAQ only initially, order access later |
-| Q8 | Internal AI | Permission-scoped read-only analysis and draft recommendations; never autonomous business writes | Read-only summaries only, no draft recommendations initially |
-| Q9 | AI controls | Replaceable provider, external authorization, prompt-injection defenses, minimal data, budgets, audit and graceful disable | Same with AI provider and data policy selected only in SCZ-23 |
-| Q10 | Analytics | Defined role metrics early; advisory forecasts later with evaluation, uncertainty and no auto-purchase | Descriptive analytics only initially; forecasting deferred |
-
-Any decision may be deferred; approved prior policies remain binding.
+| Ref | Decision ID | Approved policy |
+|---|---|---|
+| Q1 | DEC-207 | Complete staff calculator in SCZ-22; basic public calculator after staff validation; hybrid, off-grid, backup and portable power stations |
+| Q2 | DEC-208 | Editable appliance templates, measured/nameplate loads, concurrent/surge and backup profiles; explicit assumptions |
+| Q3 | DEC-209 | Versioned deterministic sizing, location/month resource or labeled manual assumptions, uncertainty and qualified installer validation |
+| Q4 | DEC-210 | Hard compatibility gates using verified technical specs; unknown required data blocks verified recommendation |
+| Q5 | DEC-211 | Both meet safety constraints; budget versus autonomy, headroom, warranty and upgradeability; explain tradeoffs |
+| Q6 | DEC-212 | Save versioned calculations; staff converts to authorized quotation using live prices/availability; public requests quote |
+| Q7 | DEC-213 | Grounded catalogue/FAQ and calculator explanation, secure own-order access and human escalation |
+| Q8 | DEC-214 | Permission-scoped read-only analysis and draft recommendations; never autonomous business writes |
+| Q9 | DEC-215 | Replaceable provider, external authorization, prompt-injection defenses, minimal data, budgets, audit and graceful disable |
+| Q10 | DEC-216 | Defined role metrics early; advisory forecasts later with evaluation, uncertainty and no auto-purchase |
