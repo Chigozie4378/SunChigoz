@@ -1,6 +1,6 @@
 # SunChigoz cumulative decision register
 
-Status: SCZ-01A–I approved; J–T pending. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
+Status: SCZ-01A–J approved; K–T pending. IDs are stable and must not be reused. New entries append to the register; corrections should retain the superseded decision and its replacement. This is a conversation-derived baseline, not a verified copy of the GitHub repository.
 
 | ID | Subsection | Approved decision |
 |---|---|---|
@@ -133,5 +133,14 @@ Status: SCZ-01A–I approved; J–T pending. IDs are stable and must not be reus
 | DEC-125 | I | Audited director-controlled recovery, protected offline credentials and documented emergency procedure. |
 | DEC-126 | I | OWASP ASVS Level 2 target plus higher-risk controls, automated tests and pre-production review. |
 
+| DEC-127 | J | One primary role with narrowly scoped director-granted permission exceptions. |
+| DEC-128 | J | Manager inherits eligible Staff and Digiter permissions only, restricted to assigned branches. |
+| DEC-129 | J | Director controls page, action, field and branch permissions; protected non-delegable actions. |
+| DEC-130 | J | Staff own completed sales and assigned pending tickets/orders within authorized scope. |
+| DEC-131 | J | Cashier confirms and reverses eligible manual payments, manages assigned registers and creates drafts; no independent POS checkout. |
+| DEC-132 | J | Separate requester and approver for sensitive operations, with documented single-director exceptions where permitted, fresh MFA and audit. |
+| DEC-133 | J | Accountant has scoped financial access and authorized accounting operations; never rewrites source sales, stock or payments. |
+| DEC-134 | J | Immediate authorization revalidation, appropriate session revocation, fresh MFA, audit and last-director protection. |
+
 ## Pending decisions
-SCZ-01J–T; exact device enrollment, certificate lifecycle and hardware feasibility, detailed permission matrix and thresholds, credit checkout exception, manual card verification, reversals/refunds, stock reservation durations, printer routing, accounting and tax treatment, retention schedules, exact schema, infrastructure verification and final acceptance. All approved decisions remain binding.
+SCZ-01K–T; exact device enrollment, certificate lifecycle and hardware feasibility, detailed permission matrix and thresholds, credit checkout exception, manual card verification, reversals/refunds, stock reservation durations, printer routing, accounting and tax treatment, retention schedules, exact schema, infrastructure verification and final acceptance. All approved decisions remain binding.

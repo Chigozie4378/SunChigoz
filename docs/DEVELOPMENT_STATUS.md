@@ -1,6 +1,6 @@
 # SunChigoz development status
 
-Phase SCZ-01: planning. 9/20 subsections approved (45% of planning subsections, not application implementation). 126 decisions approved. No application implementation authorized or verified.
+Phase SCZ-01: planning. 10/20 subsections approved (50% of planning subsections, not application implementation). 134 decisions approved. No application implementation authorized or verified.
 
 | Subsection | Topic | Status |
 |---|---|---|
@@ -13,7 +13,7 @@ Phase SCZ-01: planning. 9/20 subsections approved (45% of planning subsections, 
 | SCZ-01G | Database architecture | Approved |
 | SCZ-01H | Module dependencies | Approved |
 | SCZ-01I | Authentication and security | Approved |
-| SCZ-01J | Roles and permissions | Draft / in review |
+| SCZ-01J | Roles and permissions | Approved |
 | SCZ-01K | Audit and accountability | Pending |
 | SCZ-01L | Purchases, catalogue and pricing | Pending |
 | SCZ-01M | Stock and inventory | Pending |
