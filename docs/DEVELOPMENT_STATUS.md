@@ -1,6 +1,6 @@
 # SunChigoz development status
 
-Phase SCZ-01: COMPLETE and formally approved on 2026-11-29 (20/20 subsections, 244 decisions; 100% of planning, not application implementation). Next phase SCZ-02A: authorized, not started; read-only environment inspection only. No application installation, environment changes or test results verified.
+Phase SCZ-01: COMPLETE and formally approved on 2026-11-29 (20/20 subsections, 244 decisions; 100% of planning, not application implementation). SCZ-02A and SCZ-02B completed and accepted; SCZ-02C entry authorized on 2026-11-30, pending repository exposure protection. No Laravel application initialized.
 
 | Subsection | Topic | Status |
 |---|---|---|
@@ -25,4 +25,13 @@ Phase SCZ-01: COMPLETE and formally approved on 2026-11-29 (20/20 subsections, 2
 | SCZ-01S | Development standards and teamwork | Approved |
 | SCZ-01T | Testing and final approval | Approved |
 
-Git: origin/main reported; not independently verified. Current package: approved master baseline v1.0, approval documentation update. See MASTER_BLUEPRINT.md and FINAL_APPROVAL.md. No deferred subsection decisions. SCZ-02A authorization granted; environment evidence, isolation plan, feature-branch/CI setup and later implementation gates remain outstanding. No installation, live trading or production deployment authorized. Record actual Git commit after user applies package.
+## SCZ-02 progress (2026-11-30)
+
+| Subsection | Status |
+|---|---|
+| SCZ-02A | Completed and accepted — environment inspection |
+| SCZ-02B | Completed and accepted — isolated runtime and regression evidence |
+| SCZ-02C | Authorized to begin — protection prerequisite, scaffold not started |
+| SCZ-02D–I | Pending |
+
+See environment/SCZ-02A_ENVIRONMENT_REPORT.md, environment/SCZ-02A_ISOLATION_PLAN.md and environment/SCZ-02B_COMPLETION.md. All 244 decision rows and 165 requirements preserved. R0 outstanding. Git baseline at time of B verification: clean main at fca49273e628021dfc3dd75bd6bd930c3a0da474, cached origin/main matched. Live remote/protection and this documentation commit not yet evidenced; record actual results separately. No live trading or production deployment authorized.

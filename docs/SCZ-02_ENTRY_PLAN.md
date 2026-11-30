@@ -1,6 +1,6 @@
 # SCZ-02 — Laravel Core and Environment Setup: implementation entry plan
 
-Status: SCZ-02A AUTHORIZED, NOT STARTED. Prerequisite fulfilled: explicit approval of consolidated SCZ-01 v1.0 on 2026-11-29 (DEC-244; FINAL_APPROVAL.md). Later steps are planned, not authorized for execution during A. Target: foundation only, R0 prerequisite, not complete R0 or live trading. Work in short-lived feature branches with passing CI and reviewed PRs. No application changes in this package.
+Status: SCZ-02A and SCZ-02B COMPLETE AND ACCEPTED; SCZ-02C ENTRY AUTHORIZED (2026-11-30), scaffold not started. Prerequisite fulfilled: explicit approval of consolidated SCZ-01 v1.0 on 2026-11-29 (DEC-244; FINAL_APPROVAL.md). A was read-only; B was separately authorized and accepted. Later steps beyond C remain planned. Target: foundation only, R0 prerequisite, not complete R0 or live trading. Work in short-lived feature branches with passing CI and reviewed PRs. No application scaffold yet. Before C, verify protection against default-host exposure.
 
 ## Entry constraints
 - Repository: existing `C:/xampp/htdocs/sunchigoz`; Git Bash path `/c/xampp/htdocs/sunchigoz`. Preserve history and any existing unrelated files. Verify actual branch/remote and worktree before edits. Never run `composer create-project` into a nonempty repo, `git init` over it, force-push, or overwrite existing application files without review.
@@ -36,3 +36,6 @@ After applying and committing the final approval documentation, create a new cha
 > Begin SCZ-02A only — read-only inspection of my existing Windows/XAMPP/Git environment according to the approved SunChigoz Master Blueprint v1.0. Do not install or modify anything yet. Provide safe diagnostic commands and use the output to prepare the isolated PHP/MySQL setup. Preserve existing XAMPP projects and repository history. Use the approved feature-branch and one-line Git handover workflow.
 
 The first feature branch will be proposed as `feat/scz-02-environment`; create it only after SCZ-02A read-only inspection and review, when mutating work is authorized and main is clean/current. Do not create or switch branches during the read-only inspection. Actual branch protection and remote settings must be verified. R0 is not complete until subsequent authentication, RBAC, UI and applicable gate evidence pass. No real trading or live provider calls authorized.
+
+## Current handover (2026-11-30)
+SCZ-02A and B evidence is in environment/. Historical A instructions above are retained as history, not the current task. First verify scoped repository protection under default HTTP and HTTPS Apache hosts; no Laravel scaffold or private configuration until access protection passes. Then use isolated PHP/Composer, a temporary scaffold directory, controlled merge, reviewed diff and baseline tests. Preserve docs and Git history. SCZ-02D remains pending.
