@@ -9,7 +9,9 @@ const expanded = ref(false);
 <template>
   <section class="status-panel" aria-label="Foundation information">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <span class="status-badge">{{ props.entry === 'storefront' ? 'Public entry' : 'Management entry' }}</span>
+      <span class="status-badge">{{
+        props.entry === 'storefront' ? 'Public entry' : 'Management entry'
+      }}</span>
       <button
         type="button"
         class="details-button"
