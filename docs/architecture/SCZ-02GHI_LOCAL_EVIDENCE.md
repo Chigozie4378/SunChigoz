@@ -1,0 +1,3 @@
+# SCZ-02G/H/I local execution evidence
+
+Local gates passed on 2026-12-03, baseline e86880bef999eb0de60b24e42ebc24d9c4ef3b47. Node v22.23.5, npm 10.9.9. See local console output for exact test totals and audit results. Clean npm install, locked registry/integrity check, audit (high threshold), strict typecheck, ESLint, Prettier, Vitest and production build passed. Manifest and real HTTPS asset byte comparisons passed on both hosts. Corrected E/F verifier reran PHP quality, online Composer audit, local MySQL, original/dedicated Apache checks. Limited index scan passed; full Gitleaks history scan and hosted CI pending. No DB or web configuration changed by GHI. Browser/legacy regression, CI, review and formal SCZ-02 acceptance still required. R0 outstanding.

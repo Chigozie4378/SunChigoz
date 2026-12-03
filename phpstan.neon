@@ -1,0 +1,7 @@
+parameters:
+    level: 5
+    paths:
+        - app
+        - modules
+    phpVersion: 80500
+    tmpDir: storage/framework/cache/phpstan

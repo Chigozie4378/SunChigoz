@@ -1,6 +1,6 @@
 # SunChigoz cumulative decision register
 
-Status: SCZ-01A–T subsection decisions approved; final consolidated approval pending. IDs are stable and must not be reused. Historical rows retained; latest explicit supersession governs. Conversation-derived baseline; GitHub repository not independently verified.
+Status: SCZ-01A–T subsection decisions approved; final consolidated approval recorded on 2026-11-29. IDs are stable and must not be reused. Historical rows retained; latest explicit supersession governs. Conversation-derived baseline; GitHub repository not independently verified.
 
 | ID | Subsection | Approved decision |
 |---|---|---|
@@ -260,4 +260,4 @@ Status: SCZ-01A–T subsection decisions approved; final consolidated approval p
 DEC-227 expands DEC-011 and the selectable-count portion of DEC-217 from three to six themes. The original historical rows are retained; DEC-217 defaults remain binding. DEC-228 extends public page design requirements. SCZ-01A, D and O are updated accordingly.
 
 ## Pending decisions and implementation settings
-No deferred subsection decisions. Final consolidated blueprint approved on 2026-11-29; SCZ-02A read-only inspection authorized (see FINAL_APPROVAL.md, fulfilling DEC-244). Implementation settings: runtime paths and ports, device/provider feasibility, exact schema, printer mappings, credit/reservation/approval limits, tax and statutory retention, accountant and solar validation, branding, workload measurement. No installation, mutating implementation or trading authorized during SCZ-02A.
+No deferred subsection decisions. Final consolidated blueprint approved on 2026-11-29; SCZ-02A read-only inspection authorized (see FINAL_APPROVAL.md, fulfilling DEC-244). Implementation settings: runtime paths and ports, device/provider feasibility, exact schema, printer mappings, credit/reservation/approval limits, tax and statutory retention, accountant and solar validation, branding, workload measurement. No installation or mutating implementation was authorized during SCZ-02A. SCZ-02A and SCZ-02B subsequently accepted; SCZ-02C entry authorized 2026-11-30, subject to protection before scaffolding. No live trading authorized. See DEVELOPMENT_STATUS.md and environment/SCZ-02B_COMPLETION.md.

@@ -1,6 +1,6 @@
 # SunChigoz development status
 
-Phase SCZ-01: COMPLETE and formally approved on 2026-11-29 (20/20 subsections, 244 decisions; 100% of planning, not application implementation). Next phase SCZ-02A: authorized, not started; read-only environment inspection only. No application installation, environment changes or test results verified.
+Phase SCZ-01: COMPLETE and formally approved on 2026-11-29 (20/20 subsections, 244 decisions; 100% of planning, not application implementation). SCZ-02A and SCZ-02B completed and accepted; SCZ-02C technically verified and pushed on 2026-11-30 (6800bfb); manual preview/legacy acceptance confirmation pending. SCZ-02D implementation candidate.
 
 | Subsection | Topic | Status |
 |---|---|---|
@@ -25,4 +25,22 @@ Phase SCZ-01: COMPLETE and formally approved on 2026-11-29 (20/20 subsections, 2
 | SCZ-01S | Development standards and teamwork | Approved |
 | SCZ-01T | Testing and final approval | Approved |
 
-Git: origin/main reported; not independently verified. Current package: approved master baseline v1.0, approval documentation update. See MASTER_BLUEPRINT.md and FINAL_APPROVAL.md. No deferred subsection decisions. SCZ-02A authorization granted; environment evidence, isolation plan, feature-branch/CI setup and later implementation gates remain outstanding. No installation, live trading or production deployment authorized. Record actual Git commit after user applies package.
+## SCZ-02 progress (2026-11-30)
+
+| Subsection | Status |
+|---|---|
+| SCZ-02A | Completed and accepted — environment inspection |
+| SCZ-02B | Completed and accepted — isolated runtime and regression evidence |
+| SCZ-02C | Technically verified and committed/pushed; manual confirmation pending |
+| SCZ-02D | Implementation candidate — local verification required |
+| SCZ-02E–I | Pending |
+
+See environment/SCZ-02A_ENVIRONMENT_REPORT.md, environment/SCZ-02A_ISOLATION_PLAN.md and environment/SCZ-02B_COMPLETION.md. All 244 decision rows and 165 requirements preserved. R0 outstanding. Git baseline at time of B verification: clean main at fca49273e628021dfc3dd75bd6bd930c3a0da474, cached origin/main matched. Live remote/protection and this documentation commit not yet evidenced; record actual results separately. No live trading or production deployment authorized.
+
+SCZ-02C evidence: environment/SCZ-02C_INITIALIZATION.md. Feature branch feat/scz-02-environment, commit 6800bfbd47c59af8fd9876068b3e26c36c98e998 pushed, clean worktree reported. See architecture/SCZ-02D_MODULE_FOUNDATION.md and local test evidence when generated.
+
+## SCZ-02D and SCZ-02E/F update (2026-12-03)
+SCZ-02D automated checks passed (14 tests, 80 assertions, PHPStan, Pint, audit and 72 security probes); operator authorized E/F. E/F candidate adds isolated local HTTPS entry points and separate database identities; verification and manual acceptance required. See environment/SCZ-02EF_LOCAL_FOUNDATION.md. No R0 acceptance or business trading.
+
+## SCZ-02G/H/I candidate
+Frontend and CI implementation candidate; local E/F completion evidence and clean pushed commit required before applying. SCZ-02I acceptance requires local test evidence, manual browser/legacy regression, actual GitHub CI result and operator approval. See architecture/SCZ-02GHI_FOUNDATION.md. R0 outstanding.

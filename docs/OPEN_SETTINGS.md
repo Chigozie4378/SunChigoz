@@ -4,10 +4,10 @@ No deferred S/T or other subsection decisions remain. These items are not unappr
 
 | Setting / evidence | Owner | Resolve by | Required output |
 |---|---|---|---|
-| Existing XAMPP, executable versions, PATH, ports, Windows services, repository status | Developer | SCZ-02A | Read-only preflight report; identify safe isolation strategy |
-| Supported PHP 8.5/8.4 and Laravel 13 patch versions, Composer, Node, package compatibility | Developer | SCZ-02B/C/G | Supported pinned versions and lockfiles; no silent downgrade |
-| MySQL 8.4 installer, data directory, unused loopback port, users | Developer | SCZ-02B/F | Separate service and verified MySQL identity; MariaDB untouched |
-| HTTPS local CA and virtual hosts, repo exposure through htdocs | Developer | SCZ-02E | Trusted host validation, no private paths accessible even through default host |
+| Existing XAMPP, executable versions, PATH, ports, Windows services, repository status | Developer | SCZ-02A | Resolved: see environment/SCZ-02A_ENVIRONMENT_REPORT.md and SCZ-02B_COMPLETION.md |
+| Supported PHP 8.5/8.4 and Laravel 13 patch versions, Composer, Node, package compatibility | Developer | SCZ-02B/C/G | PHP 8.5.13 NTS and Composer 2.11.3 verified; Laravel/Node exact patch and lockfiles pending C/G |
+| MySQL 8.4 installer, data directory, unused loopback port, users | Developer | SCZ-02B/F | MySQL 8.4.13.1, separate service/data, loopback 3307 verified; dev/test users and schemas pending F |
+| HTTPS local CA and virtual hosts, repo exposure through htdocs | Developer | SCZ-02E | Default-host repository protection is prerequisite to C; trusted host validation and final routing pending E |
 | Company/site configuration, main branch/warehouse, terminal/register identifiers | Director | SCZ-02–04 | Validated initial configuration; no actual secrets in repo |
 | Device certificate issuance, renewal, TPM, browsers, revocation, MFA, emergency recovery | Developer/director | SCZ-03 | Fail-closed feasibility proof and documented enrollment/recovery |
 | Exact RBAC permission registry, scopes, separation exceptions and sensitive approval policy | Director | SCZ-04 and relevant feature | Reviewed grants; no default financial exception |

@@ -1,0 +1,18 @@
+# SCZ-02E/F — Local HTTPS and database foundation
+
+Implementation candidate; local acceptance evidence is generated only after actual verification. SCZ-02D reported passing 14 tests / 80 assertions, Pint, PHPStan, audit and 72 Apache probes on 2026-12-03. The 244 decisions and 165 requirements are unchanged.
+
+## Local topology
+- Separate Apache process using the existing Apache executable/modules but a separate configuration and logs; 127.0.0.1:8080 redirects to HTTPS 8443. Approved alternate-port option (SCZ-01F.2): prevents inheriting legacy XAMPP aliases, PHP handlers and broad access rules. Existing 80/443 configuration and guard remain unchanged. A dedicated local PHP 8.5.13 FastCGI process binds 127.0.0.1:9001. Manual start/stop; no Windows service registration or PATH changes. Standard-port consolidation is not performed here.
+- https://sunchigoz.test:8443 and https://inv.sunchigoz.test:8443; local CA trusted for current Windows user only. No production TLS or client-device certificate enrollment. Only public files and front controller; unknown host and private paths denied. Local management landing is not an authenticated staff portal yet.
+- Separate host-only session cookie names, Secure, HttpOnly, SameSite=Lax. Full staff/customer guards, inactivity and absolute lifetimes, mTLS and MFA remain SCZ-03/04; file sessions for foundation only.
+- Existing MySQL service on 3307 only; separate sunchigoz_dev and sunchigoz_test schemas; independent app and migration users for each. Runtime accounts get schema-scoped DML only, migration accounts add schema DDL. Root used only for one-time provisioning and never written to application files. MySQL accounts require encrypted transport; generated local MySQL cert does not verify loopback hostname in PDO. Listener ownership checked; CA/identity policy for deployed environments remains future work.
+- Local-only fail-closed database configuration; offline PHPUnit cannot connect to any DB. Actual dev/test MySQL checks run separately with disposable transaction rows. No business tables, live provider calls, customer records or workers. Queue tables are Platform infrastructure; queue dispatch after commit. Durable outbox and worker policies follow later.
+- Independent APP_KEY and credentials in ignored .env / .env.testing; migration credentials retained only in restricted runtime setup state. No shared secrets or private keys in Git. CI/staging/production configuration deliberately unsupported until explicitly implemented.
+
+## Acceptance
+Require actual trusted Windows HTTPS, distinct entry pages, denial of wrong hosts and private paths, old XAMPP guard and listener checks, real PDO/queue table tests for both schemas, cross-schema access denial and absence of runtime DDL grants, Pint, PHPStan, PHPUnit and online Composer audit. Manual existing-application smoke tests and user acceptance remain mandatory. See generated SCZ-02EF_LOCAL_EVIDENCE.md after successful execution. R0 remains outstanding.
+
+## Installation corrections (2026-12-03)
+- HF01: rename the Windows baseline comparison function to avoid the PowerShell Compare alias; retain all checks.
+- HF02: replace Laravel's merged database configuration after configuration bootstrap, before provider registration; offline test uses nonsecret fixture credentials and verifies that an explicit MySQL connection cannot be resolved. The failed assertion exposed only the test application account credential in the supplied console output; rotate that account locally and synchronize the restricted state and ignored environment file before rerunning the full gates. Do not retain credentials in Git or evidence. Config caching remains unsupported in this local foundation.
