@@ -39,3 +39,6 @@ The first feature branch will be proposed as `feat/scz-02-environment`; create i
 
 ## Current handover (2026-11-30)
 SCZ-02A and B evidence is in environment/. Historical A instructions above are retained as history, not the current task. First verify scoped repository protection under default HTTP and HTTPS Apache hosts; no Laravel scaffold or private configuration until access protection passes. Then use isolated PHP/Composer, a temporary scaffold directory, controlled merge, reviewed diff and baseline tests. Preserve docs and Git history. SCZ-02C committed/pushed at 6800bfb; SCZ-02D candidate pending local verification.
+
+## Current E/F implementation handover (2026-12-03)
+SCZ-02D automated gates passed; operator authorized E/F. Use alternate loopback ports 8080/8443 for independently configured local Apache, plus isolated FastCGI 9001; preserve original XAMPP server and repository guard. Separate dev/test schemas and runtime/migration users; no business tables. Complete local verification and review before G/H/I.

@@ -38,3 +38,6 @@ Phase SCZ-01: COMPLETE and formally approved on 2026-11-29 (20/20 subsections, 2
 See environment/SCZ-02A_ENVIRONMENT_REPORT.md, environment/SCZ-02A_ISOLATION_PLAN.md and environment/SCZ-02B_COMPLETION.md. All 244 decision rows and 165 requirements preserved. R0 outstanding. Git baseline at time of B verification: clean main at fca49273e628021dfc3dd75bd6bd930c3a0da474, cached origin/main matched. Live remote/protection and this documentation commit not yet evidenced; record actual results separately. No live trading or production deployment authorized.
 
 SCZ-02C evidence: environment/SCZ-02C_INITIALIZATION.md. Feature branch feat/scz-02-environment, commit 6800bfbd47c59af8fd9876068b3e26c36c98e998 pushed, clean worktree reported. See architecture/SCZ-02D_MODULE_FOUNDATION.md and local test evidence when generated.
+
+## SCZ-02D and SCZ-02E/F update (2026-12-03)
+SCZ-02D automated checks passed (14 tests, 80 assertions, PHPStan, Pint, audit and 72 security probes); operator authorized E/F. E/F candidate adds isolated local HTTPS entry points and separate database identities; verification and manual acceptance required. See environment/SCZ-02EF_LOCAL_FOUNDATION.md. No R0 acceptance or business trading.

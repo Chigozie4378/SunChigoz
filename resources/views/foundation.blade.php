@@ -12,10 +12,10 @@
 <main>
     <article>
         <header>SunChigoz Enterprise</header>
-        <h1>Development foundation</h1>
+        <h1>{{ $entry }} — Development foundation</h1>
         <p class="status">Laravel application running</p>
         <p>The initial application foundation is ready for development. Storefront, management portal and business modules will be introduced in their approved stages.</p>
-        <footer>Local development only. Not a production storefront.</footer>
+        <footer>Local development only. Management authentication and device authorization are not implemented yet.</footer>
     </article>
 </main>
 </body>

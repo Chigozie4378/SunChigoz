@@ -21,7 +21,7 @@ class AppServiceProvider extends ServiceProvider
                 provider: PlatformServiceProvider::class,
                 dependencies: [],
                 contracts: [CorrelationIdGenerator::class],
-                migrations: [],
+                migrations: ['database/migrations/2026_12_03_000001_create_platform_queue_tables.php'],
                 permissions: [],
                 events: [],
                 testOwner: 'Platform',
