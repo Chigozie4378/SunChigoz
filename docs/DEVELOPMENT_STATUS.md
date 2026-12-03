@@ -41,3 +41,6 @@ SCZ-02C evidence: environment/SCZ-02C_INITIALIZATION.md. Feature branch feat/scz
 
 ## SCZ-02D and SCZ-02E/F update (2026-12-03)
 SCZ-02D automated checks passed (14 tests, 80 assertions, PHPStan, Pint, audit and 72 security probes); operator authorized E/F. E/F candidate adds isolated local HTTPS entry points and separate database identities; verification and manual acceptance required. See environment/SCZ-02EF_LOCAL_FOUNDATION.md. No R0 acceptance or business trading.
+
+## SCZ-02G/H/I candidate
+Frontend and CI implementation candidate; local E/F completion evidence and clean pushed commit required before applying. SCZ-02I acceptance requires local test evidence, manual browser/legacy regression, actual GitHub CI result and operator approval. See architecture/SCZ-02GHI_FOUNDATION.md. R0 outstanding.

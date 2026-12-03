@@ -1,9 +1,33 @@
 @import 'tailwindcss';
-
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../js/**/*.{ts,vue}';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: ui-sans-serif, system-ui, sans-serif;
 }
+
+:root {
+    --scz-bg: #f2f7f4;
+    --scz-surface: #fff;
+    --scz-text: #192b24;
+    --scz-muted: #496357;
+    --scz-accent: #176342;
+    --scz-border: #cdded4;
+}
+
+[data-entry='management'] {
+    --scz-bg: #eff4fa;
+    --scz-text: #172640;
+    --scz-muted: #465d79;
+    --scz-accent: #2453a6;
+    --scz-border: #d1ddeb;
+}
+
+body { background: var(--scz-bg); color: var(--scz-text); }
+.scaffold { background: var(--scz-surface); border: 1px solid var(--scz-border); }
+.scaffold-brand { color: var(--scz-accent); }
+.scaffold-muted { color: var(--scz-muted); }
+.status-panel { border: 1px solid var(--scz-border); border-radius: 12px; padding: 1rem; }
+.status-badge { font-size: .875rem; font-weight: 600; color: var(--scz-accent); }
+.details-button { background: var(--scz-accent); color: white; padding: .65rem 1rem; border-radius: 8px; cursor: pointer; }
+.details-button:focus-visible { outline: 3px solid var(--scz-accent); outline-offset: 4px; }
