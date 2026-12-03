@@ -1,6 +1,6 @@
 # SunChigoz development status
 
-Phase SCZ-01: COMPLETE and formally approved on 2026-11-29 (20/20 subsections, 244 decisions; 100% of planning, not application implementation). SCZ-02A and SCZ-02B completed and accepted; SCZ-02C entry authorized on 2026-11-30, pending repository exposure protection. No Laravel application initialized.
+Phase SCZ-01: COMPLETE and formally approved on 2026-11-29 (20/20 subsections, 244 decisions; 100% of planning, not application implementation). SCZ-02A and SCZ-02B completed and accepted; SCZ-02C technically verified and pushed on 2026-11-30 (6800bfb); manual preview/legacy acceptance confirmation pending. SCZ-02D implementation candidate.
 
 | Subsection | Topic | Status |
 |---|---|---|
@@ -31,7 +31,10 @@ Phase SCZ-01: COMPLETE and formally approved on 2026-11-29 (20/20 subsections, 2
 |---|---|
 | SCZ-02A | Completed and accepted — environment inspection |
 | SCZ-02B | Completed and accepted — isolated runtime and regression evidence |
-| SCZ-02C | Authorized to begin — protection prerequisite, scaffold not started |
-| SCZ-02D–I | Pending |
+| SCZ-02C | Technically verified and committed/pushed; manual confirmation pending |
+| SCZ-02D | Implementation candidate — local verification required |
+| SCZ-02E–I | Pending |
 
 See environment/SCZ-02A_ENVIRONMENT_REPORT.md, environment/SCZ-02A_ISOLATION_PLAN.md and environment/SCZ-02B_COMPLETION.md. All 244 decision rows and 165 requirements preserved. R0 outstanding. Git baseline at time of B verification: clean main at fca49273e628021dfc3dd75bd6bd930c3a0da474, cached origin/main matched. Live remote/protection and this documentation commit not yet evidenced; record actual results separately. No live trading or production deployment authorized.
+
+SCZ-02C evidence: environment/SCZ-02C_INITIALIZATION.md. Feature branch feat/scz-02-environment, commit 6800bfbd47c59af8fd9876068b3e26c36c98e998 pushed, clean worktree reported. See architecture/SCZ-02D_MODULE_FOUNDATION.md and local test evidence when generated.

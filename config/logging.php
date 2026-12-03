@@ -1,5 +1,6 @@
 <?php
 
+use Monolog\Formatter\JsonFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -51,6 +52,14 @@ return [
     */
 
     'channels' => [
+
+        'foundation_errors' => [
+            'driver' => 'monolog',
+            'handler' => StreamHandler::class,
+            'handler_with' => ['stream' => storage_path('logs/foundation-errors.log')],
+            'formatter' => JsonFormatter::class,
+            'level' => 'error',
+        ],
 
         'stack' => [
             'driver' => 'stack',

@@ -1,24 +1,39 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Providers;
 
+use App\Shared\ModuleDefinition;
+use App\Shared\ModuleRegistry;
 use Illuminate\Support\ServiceProvider;
+use Modules\Platform\PlatformServiceProvider;
+use Modules\Platform\PublicApi\CorrelationIdGenerator;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
-        //
-    }
+        $registry = new ModuleRegistry([
+            new ModuleDefinition(
+                name: 'Platform',
+                owner: 'Platform infrastructure',
+                provider: PlatformServiceProvider::class,
+                dependencies: [],
+                contracts: [CorrelationIdGenerator::class],
+                migrations: [],
+                permissions: [],
+                events: [],
+                testOwner: 'Platform',
+            ),
+        ]);
 
-    /**
-     * Bootstrap any application services.
-     */
-    public function boot(): void
-    {
-        //
+        $this->app->instance(ModuleRegistry::class, $registry);
+        foreach ($registry->ordered() as $module) {
+            if (! is_subclass_of($module->provider, ServiceProvider::class)) {
+                throw new \LogicException('Invalid module provider: '.$module->name);
+            }
+            $this->app->register($module->provider);
+        }
     }
 }
