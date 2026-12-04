@@ -7,6 +7,11 @@ namespace App\Providers;
 use App\Shared\ModuleDefinition;
 use App\Shared\ModuleRegistry;
 use Illuminate\Support\ServiceProvider;
+use Modules\Identity\Domain\PermissionCatalog;
+use Modules\Identity\IdentityServiceProvider;
+use Modules\Identity\PublicApi\WorkspaceAccess;
+use Modules\Organization\OrganizationServiceProvider;
+use Modules\Organization\PublicApi\Branches;
 use Modules\Platform\PlatformServiceProvider;
 use Modules\Platform\PublicApi\CorrelationIdGenerator;
 
@@ -25,6 +30,31 @@ class AppServiceProvider extends ServiceProvider
                 permissions: [],
                 events: [],
                 testOwner: 'Platform',
+            ),
+            new ModuleDefinition(
+                name: 'Organization',
+                owner: 'Organization and branch scope',
+                provider: OrganizationServiceProvider::class,
+                dependencies: [],
+                contracts: [Branches::class],
+                migrations: ['database/migrations/2026_12_03_000002_create_organization_tables.php'],
+                permissions: [],
+                events: [],
+                testOwner: 'Organization',
+            ),
+            new ModuleDefinition(
+                name: 'Identity',
+                owner: 'Employee identity, device registry and permissions',
+                provider: IdentityServiceProvider::class,
+                dependencies: ['Organization'],
+                contracts: [WorkspaceAccess::class],
+                migrations: [
+                    'database/migrations/2026_12_03_000003_create_identity_tables.php',
+                    'database/migrations/2026_12_03_000004_create_device_session_tables.php',
+                ],
+                permissions: [PermissionCatalog::WORKSPACE, ...PermissionCatalog::PROTECTED],
+                events: [],
+                testOwner: 'Identity',
             ),
         ]);
 

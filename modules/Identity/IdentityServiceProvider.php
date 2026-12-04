@@ -1,0 +1,25 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Identity;
+
+use Illuminate\Support\ServiceProvider;
+use Modules\Identity\Application\DatabaseWorkspaceAccess;
+use Modules\Identity\Console\StageDirector;
+use Modules\Identity\PublicApi\WorkspaceAccess;
+
+final class IdentityServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->app->bind(WorkspaceAccess::class, DatabaseWorkspaceAccess::class);
+    }
+
+    public function boot(): void
+    {
+        if ($this->app->runningInConsole()) {
+            $this->commands([StageDirector::class]);
+        }
+    }
+}

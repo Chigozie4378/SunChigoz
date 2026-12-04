@@ -44,3 +44,6 @@ SCZ-02D automated checks passed (14 tests, 80 assertions, PHPStan, Pint, audit a
 
 ## SCZ-02G/H/I candidate
 Frontend and CI implementation candidate; local E/F completion evidence and clean pushed commit required before applying. SCZ-02I acceptance requires local test evidence, manual browser/legacy regression, actual GitHub CI result and operator approval. See architecture/SCZ-02GHI_FOUNDATION.md. R0 outstanding.
+
+## SCZ-03/04 batch 1 candidate (2026-12-03)
+Foundation snapshot 9f9bd51ce90ac195231a778ded1f6b85e4b04a42 includes passing local G/H/I evidence. Operator acceptance and reviewed hosted CI are prerequisite; see generated `docs/architecture/SCZ-02_ACCEPTANCE.md` after local gate. New Organization and Identity modules, additive schema and read-only workspace authorization are implementation candidates. See `security/SCZ-03-04_BATCH1.md`. No active management login, device enrollment, MFA issuance, staff mutation UI or completed SCZ-03/04 claim. R0 remains outstanding.
