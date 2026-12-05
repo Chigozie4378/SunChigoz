@@ -47,3 +47,6 @@ Frontend and CI implementation candidate; local E/F completion evidence and clea
 
 ## SCZ-03/04 batch 1 candidate (2026-12-03)
 Foundation snapshot 9f9bd51ce90ac195231a778ded1f6b85e4b04a42 includes passing local G/H/I evidence. Operator acceptance and reviewed hosted CI are prerequisite; see generated `docs/architecture/SCZ-02_ACCEPTANCE.md` after local gate. New Organization and Identity modules, additive schema and read-only workspace authorization are implementation candidates. See `security/SCZ-03-04_BATCH1.md`. No active management login, device enrollment, MFA issuance, staff mutation UI or completed SCZ-03/04 claim. R0 remains outstanding.
+
+## SCZ-03/04 Batch 2A/2B (2026-12-04)
+Operator reported successful Windows TPM/non-exportable key and browser mutual-TLS proof, no-certificate denial, temporary credential cleanup and unchanged legacy/E/F Apache. Batch 2B candidate: initial pending CA-issued device enrollment only; see `security/SCZ-03-04_BATCH2B.md`. No approved devices or employee login, MFA, or authenticated management access yet. All approved decisions and requirements unchanged; R0 outstanding.
