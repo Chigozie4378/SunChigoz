@@ -1,0 +1,3 @@
+# SCZ-03/04 Batch 3A local evidence
+
+Operator attested hosted CI and replacement of exposed Director MFA before starting. On 2026-12-07, source guards, frontend build and audit, PHP quality gates, prior HTTPS/database regression and actual mTLS proof passed. Test then development additive migrations, synthetic staff lifecycle and account security integration checks, fixture rollback and restricted runtime accounts verified. No real staff created or real MFA/password modified by installer. Review, hosted CI and manual browser staff/credential lifecycle verification remain required. R0 outstanding.

@@ -11,4 +11,5 @@
         <label class="block">Authenticator code<input class="mt-1 block w-full rounded border p-2" name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
         <button class="rounded border px-4 py-2" type="submit">Sign in securely</button>
     </form>
+    <p class="mt-5"><a class="underline" href="/management/staff-activate">Activate invited employee account</a></p>
 @endsection

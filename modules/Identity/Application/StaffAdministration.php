@@ -1,0 +1,153 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Identity\Application;
+
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Modules\Identity\Domain\Role;
+use Modules\Identity\Domain\StaffUsername;
+use Modules\Identity\Domain\Totp;
+use stdClass;
+
+final readonly class StaffAdministration
+{
+    public function __construct(private StaffAuthentication $auth) {}
+
+    private function director(string $token, string $fp, int $now): ?stdClass
+    {
+        $actor = $this->auth->current($token, $fp, $now);
+        $device = $this->auth->device($fp, $now);
+        if ($actor === null || $device === null || $actor->role_code !== Role::Director->value) {
+            return null;
+        }
+        $actor->branch_id = (int) $device->branch_id;
+
+        return $actor;
+    }
+
+    private function permitted(stdClass $actor, string $permission): bool
+    {
+        return DB::table('iam_role_permissions')->where('role_code', 'director')->where('permission_code', $permission)->exists()
+            && ! DB::table('iam_employee_permissions')->where('employee_id', $actor->employee_id)->where('branch_id', $actor->branch_id)
+                ->where('permission_code', $permission)->where('effect', 'deny')->exists();
+    }
+
+    private function fresh(stdClass $actor, string $code, int $now): bool
+    {
+        return $this->auth->attempt('device:'.$actor->device_id, $now)
+            && $this->auth->attempt('employee:'.$actor->employee_id, $now)
+            && $this->auth->consumeTotp((int) $actor->employee_id, $code, $now);
+    }
+
+    private function audit(stdClass $actor, int $subject, string $action, int $now): void
+    {
+        DB::table('iam_security_events')->insert(['action' => $action, 'subject_employee_id' => $subject,
+            'actor_employee_id' => $actor->employee_id, 'branch_id' => $actor->branch_id, 'actor_kind' => 'employee', 'occurred_at' => $now]);
+    }
+
+    /** @return list<stdClass>|null */
+    public function listing(string $token, string $fp, int $now): ?array
+    {
+        return DB::transaction(function () use ($token, $fp, $now): ?array {
+            $this->auth->lock();
+            $actor = $this->director($token, $fp, $now);
+            if ($actor === null || ! $this->permitted($actor, 'staff.create')) {
+                return null;
+            }
+            DB::table('iam_staff_sessions')->where('session_hash', $actor->session_hash)->update(['last_seen_at' => $now]);
+
+            return array_values(DB::table('iam_employees as e')->join('iam_employee_branches as b', 'b.employee_id', '=', 'e.id')
+                ->where('b.branch_id', $actor->branch_id)->orderBy('e.name')->get(['e.id', 'e.name', 'e.username', 'e.role_code', 'e.status'])->all());
+        }, 3);
+    }
+
+    public function create(string $token, string $fp, string $name, string $username, string $role, string $code, int $now): ?string
+    {
+        $name = trim($name);
+        $username = StaffUsername::normalize($username);
+        if ($username === null || $name === '' || strlen($name) > 120 || Role::tryFrom($role) === null || $role === 'director') {
+            return null;
+        }
+
+        return DB::transaction(function () use ($token, $fp, $name, $username, $role, $code, $now): ?string {
+            $this->auth->lock();
+            $actor = $this->director($token, $fp, $now);
+            if ($actor === null || ! $this->permitted($actor, 'staff.create') || ! $this->permitted($actor, 'roles.assign')
+                || DB::table('iam_employees')->where('username', $username)->exists() || ! $this->fresh($actor, $code, $now)) {
+                return null;
+            }
+            $id = (int) DB::table('iam_employees')->insertGetId(['name' => $name, 'username' => $username, 'role_code' => $role, 'status' => 'pending']);
+            DB::table('iam_employee_branches')->insert(['employee_id' => $id, 'branch_id' => $actor->branch_id]);
+            $invite = bin2hex(random_bytes(32));
+            DB::table('iam_staff_activation_invites')->insert(['employee_id' => $id, 'token_hash' => hash('sha256', $invite), 'issued_by' => $actor->employee_id, 'expires_at' => $now + 1800]);
+            $this->audit($actor, $id, 'staff.created', $now);
+
+            return $invite;
+        }, 3);
+    }
+
+    public function activate(string $fp, string $invite, string $password, string $secret, string $code, int $now): bool
+    {
+        if (! preg_match('/^[a-f0-9]{64}$/D', $invite) || strlen($password) < 14 || strlen($password) > 72 || str_contains($password, "\0") || strlen($secret) !== 20) {
+            return false;
+        }
+
+        return DB::transaction(function () use ($fp, $invite, $password, $secret, $code, $now): bool {
+            $this->auth->lock();
+            $device = $this->auth->device($fp, $now);
+            if ($device === null || ! $this->auth->attempt('device:'.$device->device_id, $now)) {
+                return false;
+            }
+            $row = DB::table('iam_staff_activation_invites as i')->join('iam_employees as e', 'e.id', '=', 'i.employee_id')
+                ->where('i.token_hash', hash('sha256', $invite))->whereNull('i.used_at')->where('i.expires_at', '>', $now)
+                ->where('e.status', 'pending')->where('e.role_code', '<>', 'director')->whereNull('e.password_hash')->first(['e.id', 'i.issued_by']);
+            if ($row === null || ! DB::table('iam_employee_branches')->where('employee_id', $row->id)->where('branch_id', $device->branch_id)->exists()
+                || ! $this->auth->attempt('employee:'.$row->id, $now)) {
+                return false;
+            }
+            $step = Totp::matchingStep($secret, $code, $now, null);
+            if ($step === null) {
+                return false;
+            }
+            DB::table('iam_employees')->where('id', $row->id)->update(['status' => 'active', 'password_hash' => password_hash($password, PASSWORD_BCRYPT)]);
+            DB::table('iam_totp_credentials')->insert(['employee_id' => $row->id, 'encrypted_secret' => Crypt::encryptString(base64_encode($secret)), 'last_step' => $step]);
+            DB::table('iam_staff_activation_invites')->where('employee_id', $row->id)->update(['used_at' => $now]);
+            DB::table('iam_employee_permissions')->insert(['employee_id' => $row->id, 'branch_id' => $device->branch_id, 'permission_code' => 'management.access', 'effect' => 'allow']);
+            DB::table('iam_security_events')->insert(['action' => 'staff.activated', 'subject_employee_id' => $row->id, 'actor_employee_id' => $row->id, 'branch_id' => $device->branch_id, 'actor_kind' => 'employee', 'occurred_at' => $now]);
+
+            return true;
+        }, 3);
+    }
+
+    public function change(string $token, string $fp, int $id, string $action, string $code, int $now): ?string
+    {
+        return DB::transaction(function () use ($token, $fp, $id, $action, $code, $now): ?string {
+            $this->auth->lock();
+            $actor = $this->director($token, $fp, $now);
+            if ($actor === null || ! $this->permitted($actor, $action === 'reinvite' ? 'staff.create' : 'staff.block')) {
+                return null;
+            }
+            $target = DB::table('iam_employees')->where('id', $id)->where('role_code', '<>', 'director')->first();
+            if ($target === null || ! DB::table('iam_employee_branches')->where('employee_id', $id)->where('branch_id', $actor->branch_id)->exists()
+                || DB::table('iam_employee_branches')->where('employee_id', $id)->count() !== 1
+                || ! (($action === 'suspend' && $target->status === 'active') || ($action === 'restore' && $target->status === 'suspended') || ($action === 'reinvite' && $target->status === 'pending'))
+                || ! $this->fresh($actor, $code, $now)) {
+                return null;
+            }
+            if ($action === 'reinvite') {
+                $invite = bin2hex(random_bytes(32));
+                DB::table('iam_staff_activation_invites')->updateOrInsert(['employee_id' => $id], ['token_hash' => hash('sha256', $invite), 'issued_by' => $actor->employee_id, 'expires_at' => $now + 1800, 'used_at' => null]);
+                $this->audit($actor, $id, 'staff.reinvited', $now);
+
+                return $invite;
+            }
+            DB::table('iam_employees')->where('id', $id)->update(['status' => $action === 'suspend' ? 'suspended' : 'active', 'authorization_version' => (int) $target->authorization_version + 1]);
+            DB::table('iam_staff_sessions')->where('employee_id', $id)->whereNull('revoked_at')->update(['revoked_at' => $now]);
+            $this->audit($actor, $id, 'staff.'.$action, $now);
+
+            return '';
+        }, 3);
+    }
+}

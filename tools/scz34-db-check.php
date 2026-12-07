@@ -6,11 +6,13 @@ declare(strict_types=1);
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Modules\Identity\Application\AccountSecurity;
 use Modules\Identity\Application\DeviceEnrollment;
 use Modules\Identity\Application\DirectorDevices;
 use Modules\Identity\Application\InitialActivation;
 use Modules\Identity\Application\InitialDevice;
 use Modules\Identity\Application\InitialDirector;
+use Modules\Identity\Application\StaffAdministration;
 use Modules\Identity\Application\StaffAuthentication;
 use Modules\Identity\Domain\DeviceCredential;
 use Modules\Identity\Domain\PermissionCatalog;
@@ -35,7 +37,7 @@ try {
         && $server->account === 'scz_test_app@localhost' && (int) $server->port === 3307
         && $server->ver === '8.4.13.1' && ($tls->Value ?? '') !== '');
     $step = 'empty isolated fixture';
-    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites'] as $table) {
+    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites'] as $table) {
         $fail(! $db->table($table)->exists());
     }
     $fail($db->table('iam_roles')->count() === 6 && $db->table('iam_permissions')->count() === 9);
@@ -178,7 +180,7 @@ try {
         $db->rollBack();
     }
     $step = 'fixture rollback';
-    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites'] as $table) {
+    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites'] as $table) {
         $fail(! $db->table($table)->exists());
     }
     $fail($db->table('iam_initialization')->where('id', 1)->whereNull('completed_at')->exists());
@@ -208,14 +210,58 @@ try {
         $fail($auth->login($credential->sha256, 'fixture@example.invalid', $password, $next, $now + 31) === null);
         $token = $auth->login($credential->sha256, 'FIXTURE.DIRECTOR', $password, $next, $now + 31);
         $fail(is_string($token) && $auth->current($token, $credential->sha256, $now + 31) !== null);
-        $fail($db->table('iam_role_permissions')->count() === 3);
+        $fail($db->table('iam_role_permissions')->count() === 6);
         $fail($db->table('iam_security_events')->where('action', 'initial_director.activated')->count() === 1);
         echo "PASS: one-time Director bootstrap, optional email, username login, enrollment OTP replay denial and restricted grants\n";
+        $step = 'staff administration and personal security';
+        $staffAdmin = $app->make(StaffAdministration::class);
+        $security = $app->make(AccountSecurity::class);
+        $fp = $credential->sha256;
+        $directorCode = static fn (int $at): string => Totp::code($secret, intdiv($at, 30));
+        $at = $now + 331;
+        $fail($staffAdmin->create($token, $fp, 'Other director', 'other.director', 'director', $directorCode($at), $at) === null);
+        $invite = $staffAdmin->create($token, $fp, 'Synthetic staff', 'Fixture.Staff', 'cashier', $directorCode($at), $at);
+        $fail(is_string($invite) && strlen($invite) === 64);
+        $fail($staffAdmin->create($token, $fp, 'Duplicate', 'fixture.staff', 'staff', $directorCode($at), $at) === null);
+        $staffRow = $db->table('iam_employees')->where('username', 'fixture.staff')->first();
+        $fail($staffRow !== null && $staffRow->status === 'pending' && $staffRow->email === null);
+        $staffId = (int) $staffRow->id;
+        $staffSecret = random_bytes(20);
+        $staffPassword = bin2hex(random_bytes(24));
+        $staffCode = static fn (int $t): string => Totp::code($staffSecret, intdiv($t, 30));
+        $fail(! $staffAdmin->activate(str_repeat('0', 64), $invite, $staffPassword, $staffSecret, $staffCode($at + 30), $at + 30));
+        $fail($staffAdmin->activate($fp, $invite, $staffPassword, $staffSecret, $staffCode($at + 30), $at + 30));
+        $fail(! $staffAdmin->activate($fp, $invite, $staffPassword, $staffSecret, $staffCode($at + 30), $at + 30));
+        $staffToken = $auth->login($fp, 'fixture.staff', $staffPassword, $staffCode($at + 60), $at + 60);
+        $fail(is_string($staffToken));
+        $fail($staffAdmin->listing($staffToken, $fp, $at + 60) === null);
+        $fail($staffAdmin->change($staffToken, $fp, $staffId, 'suspend', $staffCode($at + 90), $at + 90) === null);
+        // Replay rejection above uses one device attempt: open a new window before mutation.
+        $at += 300;
+        $fail($staffAdmin->change($token, $fp, $staffId, 'suspend', $directorCode($at), $at) === '');
+        $fail($auth->current($staffToken, $fp, $at) === null);
+        $fail($staffAdmin->change($token, $fp, $staffId, 'restore', $directorCode($at + 30), $at + 30) === '');
+        $staffToken = $auth->login($fp, 'fixture.staff', $staffPassword, $staffCode($at + 60), $at + 60);
+        $fail(is_string($staffToken));
+        $newPassword = bin2hex(random_bytes(24));
+        $fail($security->change($staffToken, $fp, $staffPassword, $staffCode($at + 90), 'password', $newPassword, '', '', $at + 90));
+        $fail($auth->current($staffToken, $fp, $at + 90) === null);
+        $at += 300;
+        $staffToken = $auth->login($fp, 'fixture.staff', $newPassword, $staffCode($at), $at);
+        $fail(is_string($staffToken));
+        $replacement = random_bytes(20);
+        $replacementCode = Totp::code($replacement, intdiv($at + 30, 30));
+        $fail($security->change($staffToken, $fp, $newPassword, $staffCode($at + 30), 'mfa', '', $replacement, $replacementCode, $at + 30));
+        $fail($auth->current($staffToken, $fp, $at + 30) === null);
+        $fail(is_string($auth->login($fp, 'fixture.staff', $newPassword, Totp::code($replacement, intdiv($at + 60, 30)), $at + 60)));
+        $fail($db->table('iam_security_events')->where('action', 'staff.created')->whereNotNull('actor_employee_id')->count() === 1);
+        echo "PASS: staff registration, branch-bound invitation, replay denial, non-Director denial, suspension/restoration, password and MFA replacement with session revocation\n";
+
     } finally {
         $db->rollBack();
     }
     $step = 'activation fixture rollback';
-    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites'] as $table) {
+    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites'] as $table) {
         $fail(! $db->table($table)->exists());
     }
     $fail($db->table('iam_initialization')->where('id', 1)->whereNull('completed_at')->exists());

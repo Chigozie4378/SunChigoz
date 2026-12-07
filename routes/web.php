@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use Modules\Identity\Http\ManagementController;
+use Modules\Identity\Http\StaffController;
 
 Route::domain(config('sunchigoz.storefront_host'))->group(function (): void {
     Route::get('/', fn () => view('foundation', ['entry' => 'Storefront']))->name('storefront.home');
@@ -22,6 +23,14 @@ Route::domain(config('sunchigoz.inventory_host'))->group(function (): void {
         Route::post('/devices/invite', [ManagementController::class, 'invite']);
         Route::get('/devices', [ManagementController::class, 'devices']);
         Route::post('/devices/{id}/{action}', [ManagementController::class, 'deviceAction'])->where('id', '[0-9]+')->where('action', 'approve|revoke');
+        Route::get('/staff', [StaffController::class, 'listing']);
+        Route::post('/staff', [StaffController::class, 'create']);
+        Route::post('/staff/{id}/{action}', [StaffController::class, 'action'])->where('id', '[0-9]+')->where('action', 'suspend|restore|reinvite');
+        Route::get('/staff-activate', [StaffController::class, 'activationForm']);
+        Route::post('/staff-activate', [StaffController::class, 'activate']);
+        Route::get('/account', [StaffController::class, 'account']);
+        Route::post('/account/prepare-mfa', [StaffController::class, 'prepareMfa']);
+        Route::post('/account/{action}', [StaffController::class, 'accountChange'])->where('action', 'password|mfa');
         Route::post('/logout', [ManagementController::class, 'logout']);
     });
 });

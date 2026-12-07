@@ -56,3 +56,6 @@ Commit 58d24674bb96fe013c59d1ba60220001e70be68e supplied after operator reported
 
 ## SCZ-03/04 Batch 2C.2 — username login and activation candidate
 Operator requested employee username sign-up/sign-in, not mandatory Gmail/email; customer verified-email requirement is unchanged. Additive migration preserves existing Director contact email. Local username login, one-time Director activation, and dedicated management TLS transport proof are candidates; see `security/SCZ-03-04_BATCH2C2.md`. No live activation until verified transport, offline CA custody, reviewed commit/CI and explicit operator confirmation. R0 outstanding.
+
+## SCZ-03/04 Batch 3A candidate
+Staff registration and invitation-based activation, current-branch employee administration, suspension/restoration, and self-service password/TOTP change are candidates against commit 668e2f1. Operator must confirm exposed Director TOTP secret replaced and new login works. New employees receive explicit branch-scoped workspace access only; no business actions. General role/permission editing, lost-factor recovery, WebAuthn, automated certificate provisioning, terminal assignment and multi-PC browser acceptance are outstanding. See `security/SCZ-03-04_BATCH3A.md`. R0 outstanding.

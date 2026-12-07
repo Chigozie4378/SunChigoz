@@ -18,6 +18,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->prepend(AssignCorrelationId::class);
+        $middleware->trimStrings(except: ['new_password', 'new_password_confirmation']);
         $middleware->append(SelectLocalEntry::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
