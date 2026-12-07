@@ -25,7 +25,7 @@ final readonly class InitialDirector
                 throw new InvalidArgumentException('Invalid name or organization label.');
             }
         }
-        if (strlen($email) > 254 || ! filter_var($email, FILTER_VALIDATE_EMAIL) || preg_match('/[^\x21-\x7e]/', $email)) {
+        if ($email !== '' && (strlen($email) > 254 || ! filter_var($email, FILTER_VALIDATE_EMAIL) || preg_match('/[^\x21-\x7e]/', $email))) {
             throw new InvalidArgumentException('Invalid employee email.');
         }
         DB::transaction(function () use ($name, $email, $branch, $warehouse): void {
@@ -35,7 +35,7 @@ final readonly class InitialDirector
             }
             $branchId = $this->branches->initialize($branch, $warehouse);
             $employeeId = DB::table('iam_employees')->insertGetId([
-                'name' => $name, 'email' => $email, 'role_code' => Role::Director->value,
+                'name' => $name, 'email' => $email === '' ? null : $email, 'role_code' => Role::Director->value,
                 'status' => 'pending', 'authorization_version' => 1,
             ]);
             DB::table('iam_employee_branches')->insert(['employee_id' => $employeeId, 'branch_id' => $branchId]);

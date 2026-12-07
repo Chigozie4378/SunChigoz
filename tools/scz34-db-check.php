@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Modules\Identity\Application\DeviceEnrollment;
 use Modules\Identity\Application\DirectorDevices;
+use Modules\Identity\Application\InitialActivation;
+use Modules\Identity\Application\InitialDevice;
 use Modules\Identity\Application\InitialDirector;
 use Modules\Identity\Application\StaffAuthentication;
 use Modules\Identity\Domain\DeviceCredential;
@@ -112,20 +114,20 @@ try {
         $db->table('org_branches')->where('id', $branchId)->update(['active' => true]);
         $password = bin2hex(random_bytes(32));
         $secret = '12345678901234567890'; // Public RFC fixture only.
-        $db->table('iam_employees')->where('id', $employeeId)->update(['password_hash' => password_hash($password, PASSWORD_BCRYPT)]);
+        $db->table('iam_employees')->where('id', $employeeId)->update(['username' => 'fixture.director', 'password_hash' => password_hash($password, PASSWORD_BCRYPT)]);
         $db->table('iam_totp_credentials')->insert(['employee_id' => $employeeId, 'encrypted_secret' => Crypt::encryptString(base64_encode($secret))]);
         $auth = $app->make(StaffAuthentication::class);
         $admin = $app->make(DirectorDevices::class);
         $candidateFp = $candidateCredential->sha256;
         $enrollment = $app->make(DeviceEnrollment::class);
         $code = static fn (int $at): string => Totp::code($secret, intdiv($at, 30));
-        $email = 'fixture@example.invalid';
-        $fail($auth->login($candidateFp, $email, $password, $code($now), $now) === null);
-        $fail($auth->login($cert, $email, 'wrong-password', $code($now), $now) === null);
-        $token = $auth->login($cert, $email, $password, $code($now), $now);
+        $username = 'Fixture.Director';
+        $fail($auth->login($candidateFp, $username, $password, $code($now), $now) === null);
+        $fail($auth->login($cert, $username, 'wrong-password', $code($now), $now) === null);
+        $token = $auth->login($cert, $username, $password, $code($now), $now);
         $fail(is_string($token));
         $fail($auth->current($token, $cert, $now) !== null && $auth->current($token, $candidateFp, $now) === null);
-        $fail($auth->login($cert, $email, $password, $code($now), $now) === null);
+        $fail($auth->login($cert, $username, $password, $code($now), $now) === null);
         $fail(count($admin->listing($token, $cert, $now) ?? []) === 1);
         // No implicit Director grant: protected permission must be explicitly registered.
         $fail($enrollment->issue($token, $cert, $code($now + 31), $now + 31) === null);
@@ -176,6 +178,43 @@ try {
         $db->rollBack();
     }
     $step = 'fixture rollback';
+    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites'] as $table) {
+        $fail(! $db->table($table)->exists());
+    }
+    $fail($db->table('iam_initialization')->where('id', 1)->whereNull('completed_at')->exists());
+    $step = 'one-time username and Director activation';
+    $db->beginTransaction();
+    try {
+        $app->make(InitialDirector::class)->stage('Synthetic Director', '', 'Test branch', 'Test warehouse');
+        [$client, $issuer] = DeviceCertificateFixture::pair();
+        $info = openssl_x509_parse($client);
+        $fail(is_array($info));
+        $now = (int) $info['validFrom_time_t'] + 60;
+        $credential = DeviceCredential::fromPem($client, $issuer, $now);
+        $app->make(InitialDevice::class)->stage('Synthetic PC', $credential);
+        $activation = $app->make(InitialActivation::class);
+        $password = bin2hex(random_bytes(24));
+        $secret = random_bytes(20);
+        $otp = Totp::code($secret, intdiv($now, 30));
+        $fail(! $activation->activate($credential, 'bad@email.invalid', $password, $secret, $otp, $now));
+        $fail(! $activation->activate($credential, 'fixture.director', $password, $secret, 'x', $now));
+        $fail($db->table('iam_employees')->where('status', 'pending')->whereNull('email')->whereNull('username')->exists());
+        $fail($activation->activate($credential, 'Fixture.Director', $password, $secret, $otp, $now));
+        $fail(! $activation->activate($credential, 'second.director', $password, $secret, $otp, $now));
+        $fail($db->table('iam_employees')->where('username', 'fixture.director')->where('status', 'active')->whereNull('email')->exists());
+        $auth = $app->make(StaffAuthentication::class);
+        $fail($auth->login($credential->sha256, 'fixture.director', $password, $otp, $now) === null);
+        $next = Totp::code($secret, intdiv($now + 31, 30));
+        $fail($auth->login($credential->sha256, 'fixture@example.invalid', $password, $next, $now + 31) === null);
+        $token = $auth->login($credential->sha256, 'FIXTURE.DIRECTOR', $password, $next, $now + 31);
+        $fail(is_string($token) && $auth->current($token, $credential->sha256, $now + 31) !== null);
+        $fail($db->table('iam_role_permissions')->count() === 3);
+        $fail($db->table('iam_security_events')->where('action', 'initial_director.activated')->count() === 1);
+        echo "PASS: one-time Director bootstrap, optional email, username login, enrollment OTP replay denial and restricted grants\n";
+    } finally {
+        $db->rollBack();
+    }
+    $step = 'activation fixture rollback';
     foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites'] as $table) {
         $fail(! $db->table($table)->exists());
     }

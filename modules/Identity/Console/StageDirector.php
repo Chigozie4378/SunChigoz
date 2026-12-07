@@ -27,7 +27,7 @@ final class StageDirector extends Command
             return self::FAILURE;
         }
         try {
-            $setup->stage((string) $this->ask('Director name'), (string) $this->ask('Director email'),
+            $setup->stage((string) $this->ask('Director name'), (string) $this->ask('Director contact email (optional; not a login)'),
                 (string) $this->ask('Main branch name'), (string) $this->ask('Default warehouse name'));
         } catch (Throwable) {
             $this->error('Setup refused or failed. No sensitive details printed; inspect state before retry.');

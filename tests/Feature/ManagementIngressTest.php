@@ -10,13 +10,13 @@ final class ManagementIngressTest extends TestCase
 {
     public function test_management_routes_fail_closed_without_verified_tls(): void
     {
-        foreach (['login', 'workspace', 'devices', 'enroll'] as $route) {
+        foreach (['device-proof', 'login', 'workspace', 'devices', 'enroll'] as $route) {
             $this->get('https://inv.sunchigoz.test:8443/management/'.$route)->assertForbidden();
             $this->withHeaders(['X-SSL-Client-Verify' => 'SUCCESS', 'SSL-Client-Verify' => 'SUCCESS', 'SSL-Client-Cert' => 'fake'])
                 ->get('https://inv.sunchigoz.test:8443/management/'.$route)->assertForbidden();
             $this->get('https://sunchigoz.test:8443/management/'.$route)->assertNotFound();
         }
         $this->post('https://inv.sunchigoz.test:8443/management/devices/1/approve', ['code' => '123456'])->assertForbidden();
-        $this->post('https://inv.sunchigoz.test:8443/management/login', ['email' => 'fixture@example.invalid', 'password' => 'not-a-secret', 'code' => '123456'])->assertForbidden();
+        $this->post('https://inv.sunchigoz.test:8443/management/login', ['username' => 'fixture.director', 'password' => 'not-a-secret', 'code' => '123456'])->assertForbidden();
     }
 }

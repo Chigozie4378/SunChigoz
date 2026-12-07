@@ -39,6 +39,18 @@ final readonly class ManagementController
             ->header('Content-Security-Policy', "default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
     }
 
+    public function deviceProof(Request $request): Response
+    {
+        $fp = $this->fingerprint($request);
+        $path = 'C:/sunchigoz-runtime/scz34-device-enrollment/client.pem';
+        abort_unless(is_file($path), 403);
+        $pem = file_get_contents($path);
+        $expected = is_string($pem) ? openssl_x509_fingerprint($pem, 'sha256') : false;
+        abort_unless(is_string($expected) && hash_equals($expected, $fp), 403);
+
+        return response('SCZ-MANAGEMENT-DEVICE-OK', 200)->header('Cache-Control', 'no-store');
+    }
+
     public function loginForm(Request $request): Response
     {
         $fp = $this->fingerprint($request);
@@ -51,14 +63,14 @@ final readonly class ManagementController
     {
         $fp = $this->fingerprint($request);
         abort_if($this->auth->device($fp, time()) === null, 403);
-        $email = $request->input('email');
+        $username = $request->input('username');
         $password = $request->input('password');
         $code = $request->input('code');
-        if (! is_string($email) || strlen($email) > 254 || ! is_string($password) || strlen($password) > 1024
+        if (! is_string($username) || strlen($username) > 64 || ! is_string($password) || strlen($password) > 72
             || ! is_string($code) || strlen($code) !== 6) {
             return $this->page('identity.login', ['error' => 'Sign-in unsuccessful.']);
         }
-        $token = $this->auth->login($fp, $email, $password, $code, time());
+        $token = $this->auth->login($fp, $username, $password, $code, time());
         if ($token === null) {
             return $this->page('identity.login', ['error' => 'Sign-in unsuccessful. Check your credentials or retry later.']);
         }

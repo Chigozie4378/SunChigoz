@@ -6,6 +6,7 @@ namespace Modules\Identity\Application;
 
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Modules\Identity\Domain\StaffUsername;
 use Modules\Identity\Domain\Totp;
 use Modules\Identity\PublicApi\WorkspaceAccess;
 use Modules\Organization\PublicApi\Branches;
@@ -74,17 +75,21 @@ final readonly class StaffAuthentication
         return true;
     }
 
-    public function login(string $fingerprint, string $email, string $password, string $code, int $now): ?string
+    public function login(string $fingerprint, string $username, string $password, string $code, int $now): ?string
     {
-        return DB::transaction(function () use ($fingerprint, $email, $password, $code, $now): ?string {
+        return DB::transaction(function () use ($fingerprint, $username, $password, $code, $now): ?string {
             $this->lock();
             $device = $this->device($fingerprint, $now);
             if ($device === null || ! $this->attempt('device:'.$device->device_id, $now)) {
                 return null;
             }
-            $employee = DB::table('iam_employees')->where('email', strtolower(trim($email)))->where('status', 'active')->first();
+            $normalized = StaffUsername::normalize($username);
+            if ($normalized === null) {
+                return null;
+            }
+            $employee = DB::table('iam_employees')->where('username', $normalized)->where('status', 'active')->first();
             if ($employee === null || ! $this->attempt('employee:'.$employee->id, $now)
-                || ! is_string($employee->password_hash) || strlen($password) > 1024
+                || ! is_string($employee->password_hash) || strlen($password) > 72 || str_contains($password, "\0")
                 || ! password_verify($password, $employee->password_hash)
                 || ! DB::table('iam_employee_branches')->where('employee_id', $employee->id)->where('branch_id', $device->branch_id)->exists()
                 || ! $this->consumeTotp((int) $employee->id, $code, $now)) {

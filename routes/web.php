@@ -13,6 +13,7 @@ Route::domain(config('sunchigoz.inventory_host'))->group(function (): void {
     Route::get('/', fn () => view('foundation', ['entry' => 'Management portal']))->name('management.home');
     // No trusted client certificate/active employee is provisioned by this slice.
     Route::prefix('management')->group(function (): void {
+        Route::get('/device-proof', [ManagementController::class, 'deviceProof']);
         Route::get('/login', [ManagementController::class, 'loginForm']);
         Route::post('/login', [ManagementController::class, 'login']);
         Route::get('/workspace', [ManagementController::class, 'workspace']);

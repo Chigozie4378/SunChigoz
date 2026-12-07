@@ -1,0 +1,3 @@
+# SCZ-03/04 Batch 2C.2 local evidence
+
+Operator attested successful hosted quality CI for Batch 2C.1 e3fa3f567579f0151d4c7df81e67d43e0e880fa9. On 2026-12-07, source guard, frontend build/checks, prior E/F regressions, PHP/Pint/PHPStan/PHPUnit/Composer audit and additive test-then-development username migration passed. Separate test-schema transactions exercised username login, optional contact email, MFA replay, exact one-time activation, restricted grants, previous authorization/invitation/revocation tests and synthetic fixture rollback. No actual employee or device activated, no CA trust or Apache configuration modified by source installation. Commit/CI, live TLS transport, offline signing-key custody and explicit activation remain required. R0 outstanding.

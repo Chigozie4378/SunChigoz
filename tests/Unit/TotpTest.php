@@ -12,6 +12,7 @@ final class TotpTest extends TestCase
     public function test_rfc_vectors_and_replay_window(): void
     {
         $secret = '12345678901234567890'; // RFC 6238 public test vector, not a credential.
+        self::assertSame('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', Totp::base32($secret));
         foreach ([59 => '287082', 1111111109 => '081804', 1111111111 => '050471', 1234567890 => '005924', 2000000000 => '279037', 20000000000 => '353130'] as $time => $expected) {
             $step = intdiv($time, 30);
             self::assertSame($expected, Totp::code($secret, $step));

@@ -6,6 +6,7 @@ namespace Modules\Identity;
 
 use Illuminate\Support\ServiceProvider;
 use Modules\Identity\Application\DatabaseWorkspaceAccess;
+use Modules\Identity\Console\ActivateDirector;
 use Modules\Identity\Console\StageDirector;
 use Modules\Identity\Console\StageFirstDevice;
 use Modules\Identity\PublicApi\WorkspaceAccess;
@@ -20,7 +21,7 @@ final class IdentityServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {
-            $this->commands([StageDirector::class, StageFirstDevice::class]);
+            $this->commands([StageDirector::class, StageFirstDevice::class, ActivateDirector::class]);
         }
     }
 }

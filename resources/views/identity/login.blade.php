@@ -6,8 +6,8 @@
     @isset($error)<p class="mt-3" role="alert">{{ $error }}</p>@endisset
     <form method="post" action="/management/login" class="mt-6 space-y-4">
         @csrf
-        <label class="block">Email<input class="mt-1 block w-full rounded border p-2" type="email" name="email" autocomplete="username" required maxlength="254"></label>
-        <label class="block">Password<input class="mt-1 block w-full rounded border p-2" type="password" name="password" autocomplete="current-password" required maxlength="1024"></label>
+        <label class="block">Username<input class="mt-1 block w-full rounded border p-2" type="text" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="32"></label>
+        <label class="block">Password<input class="mt-1 block w-full rounded border p-2" type="password" name="password" autocomplete="current-password" required maxlength="72"></label>
         <label class="block">Authenticator code<input class="mt-1 block w-full rounded border p-2" name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
         <button class="rounded border px-4 py-2" type="submit">Sign in securely</button>
     </form>

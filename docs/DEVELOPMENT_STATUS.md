@@ -53,3 +53,6 @@ Operator reported successful Windows TPM/non-exportable key and browser mutual-T
 
 ## SCZ-03/04 Batch 2C.1 — authentication and device management candidate
 Commit 58d24674bb96fe013c59d1ba60220001e70be68e supplied after operator reported local device issuance, browser proof and temporary trust removal. New login, workspace and Director device administration and one-time invitation routes, TOTP fallback verifier, rate limits, device-bound session issuance and additive schema are candidates. No actual Director activation, role grant, CA custody change or Apache mTLS configuration in this slice. See `security/SCZ-03-04_BATCH2C1.md`. No R0 acceptance.
+
+## SCZ-03/04 Batch 2C.2 — username login and activation candidate
+Operator requested employee username sign-up/sign-in, not mandatory Gmail/email; customer verified-email requirement is unchanged. Additive migration preserves existing Director contact email. Local username login, one-time Director activation, and dedicated management TLS transport proof are candidates; see `security/SCZ-03-04_BATCH2C2.md`. No live activation until verified transport, offline CA custody, reviewed commit/CI and explicit operator confirmation. R0 outstanding.
