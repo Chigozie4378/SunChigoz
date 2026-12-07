@@ -56,6 +56,7 @@ class AppServiceProvider extends ServiceProvider
                     'database/migrations/2026_12_07_000007_create_staff_activation_invites.php',
                     'database/migrations/2026_12_07_000008_add_security_event_actor.php',
                     'database/migrations/2026_12_07_000009_grant_director_staff_administration.php',
+                    'database/migrations/2026_12_07_000010_grant_director_workspace_administration.php',
                 ],
                 permissions: [PermissionCatalog::WORKSPACE, ...PermissionCatalog::PROTECTED],
                 events: [],

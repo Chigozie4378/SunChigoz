@@ -4,6 +4,15 @@
 <h1 class="mt-5 text-3xl font-semibold">Account security</h1>
 <p class="mt-3"><a class="underline" href="/management/workspace">Back to workspace</a></p>
 <p class="mt-3">Security changes revoke all your sessions. Sign in again with a fresh code.</p>
+<p class="mt-3"><a class="underline" href="/management/sessions">My sessions</a></p>
+<form class="mt-5 space-y-3 rounded border p-4" method="post" action="/management/account/username">@csrf
+    <h2 class="font-semibold">Change username</h2>
+    <label class="block">New username <input class="block rounded border p-2" name="username" maxlength="32" required autocomplete="off"></label>
+    <label class="block">Confirm username <input class="block rounded border p-2" name="username_confirmation" maxlength="32" required autocomplete="off"></label>
+    <label class="block">Current password <input class="block rounded border p-2" type="password" name="password" required autocomplete="current-password"></label>
+    <label class="block">Fresh authenticator code <input class="block rounded border p-2" name="code" inputmode="numeric" pattern="[0-9]{6}" required autocomplete="off"></label>
+    <button class="rounded border px-4 py-2">Change username</button>
+</form>
 <form class="mt-5 space-y-3 rounded border p-4" method="post" action="/management/account/password">@csrf
     <h2 class="font-semibold">Change password</h2>
     <label class="block">Current password <input class="block rounded border p-2" type="password" name="password" required autocomplete="current-password"></label>

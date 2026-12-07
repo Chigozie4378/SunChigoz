@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use Modules\Identity\Http\AccessController;
 use Modules\Identity\Http\ManagementController;
 use Modules\Identity\Http\StaffController;
 
@@ -31,6 +32,11 @@ Route::domain(config('sunchigoz.inventory_host'))->group(function (): void {
         Route::get('/account', [StaffController::class, 'account']);
         Route::post('/account/prepare-mfa', [StaffController::class, 'prepareMfa']);
         Route::post('/account/{action}', [StaffController::class, 'accountChange'])->where('action', 'password|mfa');
+        Route::get('/access', [AccessController::class, 'listing']);
+        Route::post('/access/{id}/{action}', [AccessController::class, 'change'])->where('id', '[0-9]+')->where('action', 'role|workspace');
+        Route::post('/account/username', [AccessController::class, 'username']);
+        Route::get('/sessions', [AccessController::class, 'sessions']);
+        Route::post('/sessions/revoke', [AccessController::class, 'revokeSession']);
         Route::post('/logout', [ManagementController::class, 'logout']);
     });
 });

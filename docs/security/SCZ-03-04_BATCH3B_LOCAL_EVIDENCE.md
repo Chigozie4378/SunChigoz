@@ -1,0 +1,3 @@
+# SCZ-03/04 Batch 3B local evidence
+
+Operator attested hosted Batch 3A CI, staff/account GUI, working rotated MFA and verified database backup. On 2026-12-07, exact local Batch 3A tree guard, source guards, frontend build/audit, PHP gates, HTTPS/database regression and actual mTLS passed. Test then development grant migration, synthetic role/exception, username and own-session tests and rollback verified. No real staff, passwords or MFA changed; active Director receives the explicit protected roles.permissions.update grant only. Hosted CI and live GUI acceptance required. SCZ-03/04 and R0 outstanding.

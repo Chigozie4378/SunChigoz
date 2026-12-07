@@ -59,3 +59,6 @@ Operator requested employee username sign-up/sign-in, not mandatory Gmail/email;
 
 ## SCZ-03/04 Batch 3A candidate
 Staff registration and invitation-based activation, current-branch employee administration, suspension/restoration, and self-service password/TOTP change are candidates against commit 668e2f1. Operator must confirm exposed Director TOTP secret replaced and new login works. New employees receive explicit branch-scoped workspace access only; no business actions. General role/permission editing, lost-factor recovery, WebAuthn, automated certificate provisioning, terminal assignment and multi-PC browser acceptance are outstanding. See `security/SCZ-03-04_BATCH3A.md`. R0 outstanding.
+
+## SCZ-03/04 Batch 3B candidate
+Operator reported all Batch 3A local gates passed and pushed commit 18385ea. New scoped role/access administration, personal username and session management candidate. See `security/SCZ-03-04_BATCH3B.md`. Hosted CI, live GUI and remaining authentication/device/recovery requirements outstanding. R0 outstanding.

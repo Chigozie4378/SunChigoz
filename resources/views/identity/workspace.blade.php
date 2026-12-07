@@ -7,6 +7,7 @@
     @if ($actor->role_code === 'director')
         <p class="mt-5"><a class="underline" href="/management/devices">Authorized computers</a></p>
         <p class="mt-5"><a class="underline" href="/management/staff">Employee management</a></p>
+        <p class="mt-5"><a class="underline" href="/management/access">Roles and access</a></p>
     @endif
     <form method="post" action="/management/logout" class="mt-5">@csrf<button class="rounded border px-4 py-2" type="submit">Sign out</button></form>
     <p class="mt-5">Local development only. Business modules are not enabled.</p>
