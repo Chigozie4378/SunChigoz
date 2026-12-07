@@ -51,6 +51,7 @@ class AppServiceProvider extends ServiceProvider
                 migrations: [
                     'database/migrations/2026_12_03_000003_create_identity_tables.php',
                     'database/migrations/2026_12_03_000004_create_device_session_tables.php',
+                    'database/migrations/2026_12_05_000005_create_staff_mfa_and_rate_limits.php',
                 ],
                 permissions: [PermissionCatalog::WORKSPACE, ...PermissionCatalog::PROTECTED],
                 events: [],

@@ -50,3 +50,6 @@ Foundation snapshot 9f9bd51ce90ac195231a778ded1f6b85e4b04a42 includes passing lo
 
 ## SCZ-03/04 Batch 2A/2B (2026-12-04)
 Operator reported successful Windows TPM/non-exportable key and browser mutual-TLS proof, no-certificate denial, temporary credential cleanup and unchanged legacy/E/F Apache. Batch 2B candidate: initial pending CA-issued device enrollment only; see `security/SCZ-03-04_BATCH2B.md`. No approved devices or employee login, MFA, or authenticated management access yet. All approved decisions and requirements unchanged; R0 outstanding.
+
+## SCZ-03/04 Batch 2C.1 — authentication and device management candidate
+Commit 58d24674bb96fe013c59d1ba60220001e70be68e supplied after operator reported local device issuance, browser proof and temporary trust removal. New login, workspace and Director device administration and one-time invitation routes, TOTP fallback verifier, rate limits, device-bound session issuance and additive schema are candidates. No actual Director activation, role grant, CA custody change or Apache mTLS configuration in this slice. See `security/SCZ-03-04_BATCH2C1.md`. No R0 acceptance.

@@ -15,6 +15,13 @@ final class DatabaseBranches implements Branches
         return $branchId > 0 && DB::table('org_branches')->where('id', $branchId)->where('active', true)->exists();
     }
 
+    public function name(int $branchId): ?string
+    {
+        $name = DB::table('org_branches')->where('id', $branchId)->value('name');
+
+        return is_string($name) ? $name : null;
+    }
+
     public function initialize(string $branchName, string $warehouseName): int
     {
         if (DB::transactionLevel() < 1 || DB::table('org_branches')->exists() || DB::table('org_warehouses')->exists()) {

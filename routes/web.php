@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use Modules\Identity\Http\ManagementController;
 
 Route::domain(config('sunchigoz.storefront_host'))->group(function (): void {
     Route::get('/', fn () => view('foundation', ['entry' => 'Storefront']))->name('storefront.home');
@@ -10,4 +11,16 @@ Route::domain(config('sunchigoz.storefront_host'))->group(function (): void {
 
 Route::domain(config('sunchigoz.inventory_host'))->group(function (): void {
     Route::get('/', fn () => view('foundation', ['entry' => 'Management portal']))->name('management.home');
+    // No trusted client certificate/active employee is provisioned by this slice.
+    Route::prefix('management')->group(function (): void {
+        Route::get('/login', [ManagementController::class, 'loginForm']);
+        Route::post('/login', [ManagementController::class, 'login']);
+        Route::get('/workspace', [ManagementController::class, 'workspace']);
+        Route::get('/enroll', [ManagementController::class, 'enrollmentForm']);
+        Route::post('/enroll', [ManagementController::class, 'enroll']);
+        Route::post('/devices/invite', [ManagementController::class, 'invite']);
+        Route::get('/devices', [ManagementController::class, 'devices']);
+        Route::post('/devices/{id}/{action}', [ManagementController::class, 'deviceAction'])->where('id', '[0-9]+')->where('action', 'approve|revoke');
+        Route::post('/logout', [ManagementController::class, 'logout']);
+    });
 });

@@ -4,10 +4,17 @@ declare(strict_types=1);
 
 // Local integration test; never create real staff or sessions. No credentials printed.
 use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Modules\Identity\Application\DeviceEnrollment;
+use Modules\Identity\Application\DirectorDevices;
 use Modules\Identity\Application\InitialDirector;
+use Modules\Identity\Application\StaffAuthentication;
+use Modules\Identity\Domain\DeviceCredential;
 use Modules\Identity\Domain\PermissionCatalog;
+use Modules\Identity\Domain\Totp;
 use Modules\Identity\PublicApi\WorkspaceAccess;
+use Tests\Support\DeviceCertificateFixture;
 
 $step = 'bootstrap';
 $fail = static function (bool $condition): void {
@@ -26,7 +33,7 @@ try {
         && $server->account === 'scz_test_app@localhost' && (int) $server->port === 3307
         && $server->ver === '8.4.13.1' && ($tls->Value ?? '') !== '');
     $step = 'empty isolated fixture';
-    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events'] as $table) {
+    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites'] as $table) {
         $fail(! $db->table($table)->exists());
     }
     $fail($db->table('iam_roles')->count() === 6 && $db->table('iam_permissions')->count() === 9);
@@ -53,7 +60,11 @@ try {
         $fail($refused && $db->table('iam_employees')->count() === 1);
         echo "PASS: atomic initial branch/warehouse/pending Director and duplicate refusal\n";
         $step = 'session/device authorization';
-        $now = time();
+        [$fixtureClient, $fixtureCa] = DeviceCertificateFixture::pair();
+        $fixtureData = openssl_x509_parse($fixtureClient);
+        $fail(is_array($fixtureData));
+        $now = (int) $fixtureData['validFrom_time_t'] + 60;
+        $candidateCredential = DeviceCredential::fromPem($fixtureClient, $fixtureCa, $now);
         $cert = bin2hex(random_bytes(32));
         $session = bin2hex(random_bytes(32));
         $deviceId = $db->table('iam_devices')->insertGetId(['branch_id' => $branchId, 'name' => 'Synthetic PC', 'status' => 'approved']);
@@ -97,11 +108,75 @@ try {
         $db->table('org_branches')->where('id', $branchId)->update(['active' => false]);
         $fail(! $can());
         echo "PASS: live workspace grant, branch, device, certificate, MFA, session revocation and authorization-version checks\n";
+        $step = 'password and fresh TOTP device actions';
+        $db->table('org_branches')->where('id', $branchId)->update(['active' => true]);
+        $password = bin2hex(random_bytes(32));
+        $secret = '12345678901234567890'; // Public RFC fixture only.
+        $db->table('iam_employees')->where('id', $employeeId)->update(['password_hash' => password_hash($password, PASSWORD_BCRYPT)]);
+        $db->table('iam_totp_credentials')->insert(['employee_id' => $employeeId, 'encrypted_secret' => Crypt::encryptString(base64_encode($secret))]);
+        $auth = $app->make(StaffAuthentication::class);
+        $admin = $app->make(DirectorDevices::class);
+        $candidateFp = $candidateCredential->sha256;
+        $enrollment = $app->make(DeviceEnrollment::class);
+        $code = static fn (int $at): string => Totp::code($secret, intdiv($at, 30));
+        $email = 'fixture@example.invalid';
+        $fail($auth->login($candidateFp, $email, $password, $code($now), $now) === null);
+        $fail($auth->login($cert, $email, 'wrong-password', $code($now), $now) === null);
+        $token = $auth->login($cert, $email, $password, $code($now), $now);
+        $fail(is_string($token));
+        $fail($auth->current($token, $cert, $now) !== null && $auth->current($token, $candidateFp, $now) === null);
+        $fail($auth->login($cert, $email, $password, $code($now), $now) === null);
+        $fail(count($admin->listing($token, $cert, $now) ?? []) === 1);
+        // No implicit Director grant: protected permission must be explicitly registered.
+        $fail($enrollment->issue($token, $cert, $code($now + 31), $now + 31) === null);
+        foreach (['devices.approve', 'devices.revoke'] as $permission) {
+            $db->table('iam_role_permissions')->insert(['role_code' => 'director', 'permission_code' => $permission]);
+        }
+        $invite = $enrollment->issue($token, $cert, $code($now + 31), $now + 31);
+        $fail(is_string($invite));
+        $fail($enrollment->submit($candidateCredential, $invite, 'Synthetic candidate', $now + 32));
+        $fail(! $enrollment->submit($candidateCredential, $invite, 'Repeated request', $now + 32));
+        $candidateRow = $db->table('iam_device_certificates')->where('sha256', $candidateFp)->first();
+        $fail($candidateRow !== null && $candidateRow->status === 'pending');
+        $candidate = (int) $candidateRow->device_id;
+        $candidateCert = (int) $candidateRow->id;
+        $fail($auth->device($candidateFp, $now + 32) === null);
+        $fail(count($admin->listing($token, $cert, $now + 32) ?? []) === 2);
+        $fail(! $admin->change($token, $cert, $candidate, 'approve', $code($now + 31), $now + 32));
+        $fail($admin->change($token, $cert, $candidate, 'approve', $code($now + 301), $now + 301));
+        $fail($auth->device($candidateFp, $now + 301) !== null);
+        $candidateSession = bin2hex(random_bytes(32));
+        $db->table('iam_staff_sessions')->insert([
+            'session_hash' => hash('sha256', $candidateSession), 'employee_id' => $employeeId, 'device_id' => $candidate,
+            'certificate_id' => $candidateCert, 'authorization_version' => 1, 'authenticated_at' => $now + 301,
+            'mfa_verified_at' => $now + 301, 'last_seen_at' => $now + 301,
+        ]);
+        $fail($auth->current($candidateSession, $candidateFp, $now + 301) !== null);
+        $fail(! $admin->change($token, $cert, $deviceId, 'revoke', $code($now + 332), $now + 332));
+        $db->table('iam_employee_permissions')->insert(['employee_id' => $employeeId, 'branch_id' => $branchId, 'permission_code' => 'devices.revoke', 'effect' => 'deny']);
+        $fail(! $admin->change($token, $cert, $candidate, 'revoke', $code($now + 332), $now + 332));
+        $db->table('iam_employee_permissions')->where('employee_id', $employeeId)->where('permission_code', 'devices.revoke')->delete();
+        $fail($admin->change($token, $cert, $candidate, 'revoke', $code($now + 332), $now + 332));
+        $fail($auth->current($candidateSession, $candidateFp, $now + 332) === null);
+        $fail($db->table('iam_staff_sessions')->where('device_id', $candidate)->whereNotNull('revoked_at')->count() === 1);
+        $fail($db->table('iam_security_events')->where('action', 'device.approve:'.$candidate)->count() === 1);
+        $fail($db->table('iam_security_events')->where('action', 'device.revoke:'.$candidate)->count() === 1);
+        // Director-only actions denied after role change, even if new role has workspace access.
+        $db->table('iam_role_permissions')->insert(['role_code' => 'staff', 'permission_code' => 'management.access']);
+        $db->table('iam_employees')->where('id', $employeeId)->update(['role_code' => 'staff']);
+        $fail($admin->listing($token, $cert, $now + 333) === null);
+        $fail(! $admin->change($token, $cert, $candidate, 'approve', $code($now + 333), $now + 333));
+        $db->table('iam_employees')->where('id', $employeeId)->update(['role_code' => 'director']);
+        $fail($auth->current($token, $cert, $now + 1232) === null);
+        $auth->logout($token, $cert, $now + 333);
+        $fail($auth->current($token, $cert, $now + 333) === null);
+        echo "PASS: password/TOTP replay protection, one-time invitation, pending request, device-bound session, Director-only approval, explicit deny, revoke and audit\n";
+
     } finally {
         $db->rollBack();
     }
     $step = 'fixture rollback';
-    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events'] as $table) {
+    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites'] as $table) {
         $fail(! $db->table($table)->exists());
     }
     $fail($db->table('iam_initialization')->where('id', 1)->whereNull('completed_at')->exists());
