@@ -4,10 +4,28 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use Illuminate\Support\Facades\Route;
+use Modules\Identity\Http\RequireManagementPageSession;
 use Tests\TestCase;
 
 final class ManagementIngressTest extends TestCase
 {
+    public function test_session_redirect_guard_is_limited_to_protected_read_pages(): void
+    {
+        $protected = ['management/workspace', 'management/devices', 'management/staff', 'management/account', 'management/access', 'management/sessions'];
+        $found = [];
+        foreach (Route::getRoutes() as $route) {
+            if (! in_array(RequireManagementPageSession::class, $route->gatherMiddleware(), true)) {
+                continue;
+            }
+            self::assertSame(['GET', 'HEAD'], $route->methods());
+            $found[] = $route->uri();
+        }
+        sort($protected);
+        sort($found);
+        self::assertSame($protected, $found);
+    }
+
     public function test_management_routes_fail_closed_without_verified_tls(): void
     {
         foreach (['device-proof', 'login', 'workspace', 'devices', 'enroll', 'staff', 'staff-activate', 'account', 'access', 'sessions'] as $route) {

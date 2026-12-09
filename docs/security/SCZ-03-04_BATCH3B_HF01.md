@@ -1,0 +1,9 @@
+# SCZ-03/04 Batch 3B HF01 — protected page session handling
+
+Exact baseline e1c07073d10438b799e5f3a1415f14a4c08502d5 / tree ed19bca001f2c5a2b7d76f9fa46dbf5dd1054480. Operator reported 403 on staff, devices and access; source confirms invalid sessions and permission refusals were indistinguishable on those pages. Actual browser cause not yet established.
+
+The six protected GET/HEAD pages now share a presentation-only precheck using the existing verified certificate, approved device registry and live workspace session authorization. Missing/expired/revoked or otherwise unusable sessions on an approved device redirect to a fixed login route and invalidate the browser session. Missing/unapproved/revoked certificates and JSON requests with invalid sessions fail closed. Authenticated users still face the original action/service permission checks. No last-seen refresh at precheck, no POST redirect or replay, no return URL handling, no schema or credential changes. Existing workspace fallback remains for a session becoming invalid between checks. No session timeout, MFA, CSRF, device or permission policy change.
+
+Local verification required: exact source guard, prior PHP/HTTPS gates and mTLS transport, rollback-only isolated MySQL fixture classification and existing staff/role regression. Browser acceptance: fresh login, five protected pages plus workspace, signed-out direct page redirect, expired session redirect after 15 minutes without requests, genuine insufficient-permission denial and unapproved-device denial. If fresh sign-in or pages still return 403, diagnose before closing this gate. Never share session cookies, OTPs or setup keys.
+
+SCZ-03/04 and R0 remain open. WebAuthn, emergency recovery, additional device certificate issuance and terminal assignment, broader branch administration, remaining permission registry and actual multi-PC acceptance remain outstanding. No changes to approved decision/requirement registers.

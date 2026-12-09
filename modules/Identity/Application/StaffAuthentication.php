@@ -6,6 +6,7 @@ namespace Modules\Identity\Application;
 
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Modules\Identity\Domain\ManagementPageStatus;
 use Modules\Identity\Domain\StaffUsername;
 use Modules\Identity\Domain\Totp;
 use Modules\Identity\PublicApi\WorkspaceAccess;
@@ -115,6 +116,18 @@ final readonly class StaffAuthentication
             // A valid login does not reset rate limits or the consumed TOTP counter.
             return $token;
         }, 3);
+    }
+
+    // Presentation precheck only: controllers and owner services still enforce live access.
+    public function pageStatus(?string $fingerprint, string $token, int $now): ManagementPageStatus
+    {
+        if ($fingerprint === null || $this->device($fingerprint, $now) === null) {
+            return ManagementPageStatus::DeviceDenied;
+        }
+
+        return $this->current($token, $fingerprint, $now) === null
+            ? ManagementPageStatus::SignInRequired
+            : ManagementPageStatus::Continue;
     }
 
     public function current(string $token, string $fingerprint, int $now): ?stdClass

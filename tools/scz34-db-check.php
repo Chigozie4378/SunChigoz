@@ -16,6 +16,7 @@ use Modules\Identity\Application\InitialDirector;
 use Modules\Identity\Application\StaffAdministration;
 use Modules\Identity\Application\StaffAuthentication;
 use Modules\Identity\Domain\DeviceCredential;
+use Modules\Identity\Domain\ManagementPageStatus;
 use Modules\Identity\Domain\PermissionCatalog;
 use Modules\Identity\Domain\Totp;
 use Modules\Identity\PublicApi\WorkspaceAccess;
@@ -130,6 +131,20 @@ try {
         $token = $auth->login($cert, $username, $password, $code($now), $now);
         $fail(is_string($token));
         $fail($auth->current($token, $cert, $now) !== null && $auth->current($token, $candidateFp, $now) === null);
+        $fail($auth->pageStatus(null, $token, $now) === ManagementPageStatus::DeviceDenied);
+        $fail($auth->pageStatus($candidateFp, $token, $now) === ManagementPageStatus::DeviceDenied);
+        $fail($auth->pageStatus($cert, '', $now) === ManagementPageStatus::SignInRequired);
+        $fail($auth->pageStatus($cert, 'invalid', $now) === ManagementPageStatus::SignInRequired);
+        $fail($auth->pageStatus($cert, $token, $now) === ManagementPageStatus::Continue);
+        $fail($auth->pageStatus($cert, $token, $now + 900) === ManagementPageStatus::SignInRequired);
+        $db->table('iam_devices')->where('id', $deviceId)->update(['status' => 'revoked']);
+        $fail($auth->pageStatus($cert, $token, $now) === ManagementPageStatus::DeviceDenied);
+        $db->table('iam_devices')->where('id', $deviceId)->update(['status' => 'approved']);
+        $db->table('iam_staff_sessions')->where('session_hash', hash('sha256', $token))->update(['revoked_at' => $now]);
+        $fail($auth->pageStatus($cert, $token, $now) === ManagementPageStatus::SignInRequired);
+        $db->table('iam_staff_sessions')->where('session_hash', hash('sha256', $token))->update(['revoked_at' => null]);
+        echo "PASS: page session classification, missing/expired/revoked sessions and revoked device denial\n";
+
         $fail($auth->login($cert, $username, $password, $code($now), $now) === null);
         $fail(count($admin->listing($token, $cert, $now) ?? []) === 1);
         // No implicit Director grant: protected permission must be explicitly registered.

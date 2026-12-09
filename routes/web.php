@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Route;
 use Modules\Identity\Http\AccessController;
 use Modules\Identity\Http\ManagementController;
+use Modules\Identity\Http\RequireManagementPageSession;
 use Modules\Identity\Http\StaffController;
 
 Route::domain(config('sunchigoz.storefront_host'))->group(function (): void {
@@ -18,24 +19,24 @@ Route::domain(config('sunchigoz.inventory_host'))->group(function (): void {
         Route::get('/device-proof', [ManagementController::class, 'deviceProof']);
         Route::get('/login', [ManagementController::class, 'loginForm']);
         Route::post('/login', [ManagementController::class, 'login']);
-        Route::get('/workspace', [ManagementController::class, 'workspace']);
+        Route::get('/workspace', [ManagementController::class, 'workspace'])->middleware(RequireManagementPageSession::class);
         Route::get('/enroll', [ManagementController::class, 'enrollmentForm']);
         Route::post('/enroll', [ManagementController::class, 'enroll']);
         Route::post('/devices/invite', [ManagementController::class, 'invite']);
-        Route::get('/devices', [ManagementController::class, 'devices']);
+        Route::get('/devices', [ManagementController::class, 'devices'])->middleware(RequireManagementPageSession::class);
         Route::post('/devices/{id}/{action}', [ManagementController::class, 'deviceAction'])->where('id', '[0-9]+')->where('action', 'approve|revoke');
-        Route::get('/staff', [StaffController::class, 'listing']);
+        Route::get('/staff', [StaffController::class, 'listing'])->middleware(RequireManagementPageSession::class);
         Route::post('/staff', [StaffController::class, 'create']);
         Route::post('/staff/{id}/{action}', [StaffController::class, 'action'])->where('id', '[0-9]+')->where('action', 'suspend|restore|reinvite');
         Route::get('/staff-activate', [StaffController::class, 'activationForm']);
         Route::post('/staff-activate', [StaffController::class, 'activate']);
-        Route::get('/account', [StaffController::class, 'account']);
+        Route::get('/account', [StaffController::class, 'account'])->middleware(RequireManagementPageSession::class);
         Route::post('/account/prepare-mfa', [StaffController::class, 'prepareMfa']);
         Route::post('/account/{action}', [StaffController::class, 'accountChange'])->where('action', 'password|mfa');
-        Route::get('/access', [AccessController::class, 'listing']);
+        Route::get('/access', [AccessController::class, 'listing'])->middleware(RequireManagementPageSession::class);
         Route::post('/access/{id}/{action}', [AccessController::class, 'change'])->where('id', '[0-9]+')->where('action', 'role|workspace');
         Route::post('/account/username', [AccessController::class, 'username']);
-        Route::get('/sessions', [AccessController::class, 'sessions']);
+        Route::get('/sessions', [AccessController::class, 'sessions'])->middleware(RequireManagementPageSession::class);
         Route::post('/sessions/revoke', [AccessController::class, 'revokeSession']);
         Route::post('/logout', [ManagementController::class, 'logout']);
     });
