@@ -10,6 +10,7 @@ use Illuminate\Http\Response;
 use Modules\Identity\Application\DeviceEnrollment;
 use Modules\Identity\Application\DirectorDevices;
 use Modules\Identity\Application\StaffAuthentication;
+use Modules\Identity\Application\WorkspaceNavigation;
 
 final readonly class ManagementController
 {
@@ -82,7 +83,7 @@ final readonly class ManagementController
         return redirect('/management/workspace');
     }
 
-    public function workspace(Request $request): Response|RedirectResponse
+    public function workspace(Request $request, WorkspaceNavigation $navigation): Response|RedirectResponse
     {
         $fp = $this->fingerprint($request);
         $actor = $this->auth->touch($this->token($request), $fp, time());
@@ -93,7 +94,12 @@ final readonly class ManagementController
             return redirect('/management/login');
         }
 
-        return $this->page('identity.workspace', ['actor' => $actor]);
+        $presentation = $navigation->build($actor, $fp, time());
+        abort_if($presentation === null, 403);
+
+        // Only this authenticated, non-secret page loads the compiled Vue entry.
+        return $this->page('identity.workspace', ['actor' => $actor, 'presentation' => $presentation])
+            ->header('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
     }
 
     public function devices(Request $request): Response

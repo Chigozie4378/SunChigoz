@@ -64,3 +64,5 @@ Staff registration and invitation-based activation, current-branch employee admi
 Operator reported all Batch 3A local gates passed and pushed commit 18385ea. New scoped role/access administration, personal username and session management candidate. See `security/SCZ-03-04_BATCH3B.md`. Hosted CI, live GUI and remaining authentication/device/recovery requirements outstanding. R0 outstanding.
 
 - SCZ-03/04 consolidated partial closure candidate: branch/terminal registry, cross-branch certificate-bearing invitations, Director-assisted staff recovery and offline lost-authenticator recovery. Local gates, hosted CI and browser acceptance pending. WebAuthn, additional PC certificate provisioning/renewal, full emergency recovery and multi-PC acceptance remain open. SCZ-05 is not formally authorized by this candidate; R0 outstanding.
+
+- SCZ-05A workspace design candidate authorized for overlapping local development. Six approved themes (DEC-227), Vue navigation and current-workspace summaries; SCZ-03/04 and R0 remain open. See architecture/SCZ-05A_WORKSPACE.md.
