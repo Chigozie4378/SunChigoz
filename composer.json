@@ -22,7 +22,7 @@
         "nikic/php-parser": "^5.10",
         "nunomaduro/collision": "^8.6",
         "phpstan/phpstan": "^2.3",
-        "phpunit/phpunit": "^12.5.12"
+        "phpunit/phpunit": "^13.5.1"
     },
     "autoload": {
         "psr-4": {
