@@ -102,9 +102,20 @@ final readonly class StaffAdministration
             }
             $row = DB::table('iam_staff_activation_invites as i')->join('iam_employees as e', 'e.id', '=', 'i.employee_id')
                 ->where('i.token_hash', hash('sha256', $invite))->whereNull('i.used_at')->where('i.expires_at', '>', $now)
-                ->where('e.status', 'pending')->where('e.role_code', '<>', 'director')->whereNull('e.password_hash')->first(['e.id', 'i.issued_by']);
+                ->where('e.status', 'pending')->where('e.role_code', '<>', 'director')->whereNull('e.password_hash')->first(['e.id', 'i.issued_by', 'i.purpose']);
             if ($row === null || ! DB::table('iam_employee_branches')->where('employee_id', $row->id)->where('branch_id', $device->branch_id)->exists()
                 || ! $this->auth->attempt('employee:'.$row->id, $now)) {
+                return false;
+            }
+            $permission = match ($row->purpose) {
+                'initial' => 'staff.create',
+                'recovery' => 'staff.edit',
+                default => null,
+            };
+            if ($permission === null || ! DB::table('iam_employees')->where('id', $row->issued_by)->where('role_code', 'director')->where('status', 'active')->exists()
+                || ! DB::table('iam_employee_branches')->where('employee_id', $row->issued_by)->where('branch_id', $device->branch_id)->exists()
+                || ! DB::table('iam_role_permissions')->where('role_code', 'director')->where('permission_code', $permission)->exists()
+                || DB::table('iam_employee_permissions')->where('employee_id', $row->issued_by)->where('branch_id', $device->branch_id)->where('permission_code', $permission)->where('effect', 'deny')->exists()) {
                 return false;
             }
             $step = Totp::matchingStep($secret, $code, $now, null);
@@ -114,8 +125,10 @@ final readonly class StaffAdministration
             DB::table('iam_employees')->where('id', $row->id)->update(['status' => 'active', 'password_hash' => password_hash($password, PASSWORD_BCRYPT)]);
             DB::table('iam_totp_credentials')->insert(['employee_id' => $row->id, 'encrypted_secret' => Crypt::encryptString(base64_encode($secret)), 'last_step' => $step]);
             DB::table('iam_staff_activation_invites')->where('employee_id', $row->id)->update(['used_at' => $now]);
-            DB::table('iam_employee_permissions')->insert(['employee_id' => $row->id, 'branch_id' => $device->branch_id, 'permission_code' => 'management.access', 'effect' => 'allow']);
-            DB::table('iam_security_events')->insert(['action' => 'staff.activated', 'subject_employee_id' => $row->id, 'actor_employee_id' => $row->id, 'branch_id' => $device->branch_id, 'actor_kind' => 'employee', 'occurred_at' => $now]);
+            if ($row->purpose === 'initial') {
+                DB::table('iam_employee_permissions')->insert(['employee_id' => $row->id, 'branch_id' => $device->branch_id, 'permission_code' => 'management.access', 'effect' => 'allow']);
+            }
+            DB::table('iam_security_events')->insert(['action' => $row->purpose === 'recovery' ? 'staff.recovered' : 'staff.activated', 'subject_employee_id' => $row->id, 'actor_employee_id' => $row->id, 'branch_id' => $device->branch_id, 'actor_kind' => 'employee', 'occurred_at' => $now]);
 
             return true;
         }, 3);
@@ -126,20 +139,32 @@ final readonly class StaffAdministration
         return DB::transaction(function () use ($token, $fp, $id, $action, $code, $now): ?string {
             $this->auth->lock();
             $actor = $this->director($token, $fp, $now);
-            if ($actor === null || ! $this->permitted($actor, $action === 'reinvite' ? 'staff.create' : 'staff.block')) {
+            $purpose = DB::table('iam_staff_activation_invites')->where('employee_id', $id)->value('purpose');
+            $permission = match ($action) {
+                'recover' => 'staff.edit',
+                'reinvite' => $purpose === 'recovery' ? 'staff.edit' : 'staff.create',
+                default => 'staff.block',
+            };
+            if ($actor === null || ! $this->permitted($actor, $permission)) {
                 return null;
             }
             $target = DB::table('iam_employees')->where('id', $id)->where('role_code', '<>', 'director')->first();
             if ($target === null || ! DB::table('iam_employee_branches')->where('employee_id', $id)->where('branch_id', $actor->branch_id)->exists()
                 || DB::table('iam_employee_branches')->where('employee_id', $id)->count() !== 1
-                || ! (($action === 'suspend' && $target->status === 'active') || ($action === 'restore' && $target->status === 'suspended') || ($action === 'reinvite' && $target->status === 'pending'))
+                || ! ((in_array($action, ['suspend', 'recover'], true) && $target->status === 'active') || ($action === 'restore' && $target->status === 'suspended') || ($action === 'reinvite' && $target->status === 'pending'))
                 || ! $this->fresh($actor, $code, $now)) {
                 return null;
             }
-            if ($action === 'reinvite') {
+            if ($action === 'recover') {
+                DB::table('iam_staff_sessions')->where('employee_id', $id)->whereNull('revoked_at')->update(['revoked_at' => $now]);
+                DB::table('iam_totp_credentials')->where('employee_id', $id)->delete();
+                DB::table('iam_employees')->where('id', $id)->update(['status' => 'pending', 'password_hash' => null, 'authorization_version' => (int) $target->authorization_version + 1]);
+                $purpose = 'recovery';
+            }
+            if (in_array($action, ['reinvite', 'recover'], true)) {
                 $invite = bin2hex(random_bytes(32));
-                DB::table('iam_staff_activation_invites')->updateOrInsert(['employee_id' => $id], ['token_hash' => hash('sha256', $invite), 'issued_by' => $actor->employee_id, 'expires_at' => $now + 1800, 'used_at' => null]);
-                $this->audit($actor, $id, 'staff.reinvited', $now);
+                DB::table('iam_staff_activation_invites')->updateOrInsert(['employee_id' => $id], ['token_hash' => hash('sha256', $invite), 'issued_by' => $actor->employee_id, 'expires_at' => $now + 1800, 'used_at' => null, 'purpose' => $purpose === 'recovery' ? 'recovery' : 'initial']);
+                $this->audit($actor, $id, $action === 'recover' ? 'staff.recovery_issued' : 'staff.reinvited', $now);
 
                 return $invite;
             }

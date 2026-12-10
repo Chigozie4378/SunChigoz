@@ -3,7 +3,7 @@
 @section('content')
     <h1 class="mt-5 text-3xl font-semibold">Authorized computers</h1>
     <p class="mt-3"><a class="underline" href="/management/workspace">Back to workspace</a></p>
-    <p class="mt-3">Approve a staged company device or revoke its access. Each change requires a new authenticator code. You cannot revoke your current computer here. Certificate enrollment and terminal assignment are separate steps.</p>
+    <p class="mt-3">Approve a staged company device or revoke its access. Each change requires a new authenticator code. You cannot revoke your current computer here. Certificate issuance is separate. <a class="underline" href="/management/branches">Manage branches and terminal assignments</a>.</p>
     <form method="post" action="/management/devices/invite" class="mt-5 rounded border p-4">
         @csrf
         <h2 class="font-semibold">Invite a company computer to this branch</h2>

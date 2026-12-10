@@ -25,6 +25,14 @@
                 <button class="rounded border px-4 py-2">{{ ucfirst($action) }}</button>
             </form>
         @endif
+        @if ($employee->role_code !== 'director' && $employee->status === 'active')
+            <form class="mt-4 space-y-2 border-t pt-3" method="post" action="/management/staff/{{ $employee->id }}/recover">@csrf
+                <p>After verifying the employee in person: invalidate their password, MFA and sessions and issue a new private activation invitation. Existing access exceptions remain unchanged.</p>
+                <label class="block"><input type="checkbox" name="confirmed" value="yes" required> Employee identity verified; authorize recovery</label>
+                <label class="block">Fresh authenticator code <input class="block rounded border p-2" name="code" inputmode="numeric" pattern="[0-9]{6}" required autocomplete="off"></label>
+                <button class="rounded border px-4 py-2">Reset credentials and issue recovery invitation</button>
+            </form>
+        @endif
     </section>
 @endforeach
 @endsection

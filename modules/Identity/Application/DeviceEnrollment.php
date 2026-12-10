@@ -23,25 +23,27 @@ final readonly class DeviceEnrollment
                 ->where('permission_code', 'devices.approve')->where('effect', 'deny')->exists();
     }
 
-    public function issue(string $token, string $fingerprint, string $code, int $now): ?string
+    public function issue(string $token, string $fingerprint, string $code, int $now, ?int $branchId = null): ?string
     {
-        return DB::transaction(function () use ($token, $fingerprint, $code, $now): ?string {
+        return DB::transaction(function () use ($token, $fingerprint, $code, $now, $branchId): ?string {
             $this->auth->lock();
             $actor = $this->auth->current($token, $fingerprint, $now);
             $device = $this->auth->device($fingerprint, $now);
+            $targetBranch = $branchId ?? (int) ($device->branch_id ?? 0);
             if ($actor === null || $device === null || ! $this->directorCanApprove((int) $actor->employee_id, (int) $device->branch_id)
+                || ! $this->directorCanApprove((int) $actor->employee_id, $targetBranch)
                 || ! $this->auth->attempt('device:'.$actor->device_id, $now) || ! $this->auth->attempt('employee:'.$actor->employee_id, $now)
                 || ! $this->auth->consumeTotp((int) $actor->employee_id, $code, $now)) {
                 return null;
             }
             $invite = bin2hex(random_bytes(32));
             DB::table('iam_device_invites')->insert([
-                'token_hash' => hash('sha256', $invite), 'branch_id' => $device->branch_id,
+                'token_hash' => hash('sha256', $invite), 'branch_id' => $targetBranch,
                 'issued_by' => $actor->employee_id, 'expires_at' => $now + 1800,
             ]);
             DB::table('iam_security_events')->insert([
                 'action' => 'device.invitation_issued', 'subject_employee_id' => $actor->employee_id,
-                'branch_id' => $device->branch_id, 'actor_kind' => 'director', 'occurred_at' => $now,
+                'branch_id' => $targetBranch, 'actor_kind' => 'director', 'occurred_at' => $now,
             ]);
             DB::table('iam_staff_sessions')->where('session_hash', $actor->session_hash)->update(['last_seen_at' => $now]);
 

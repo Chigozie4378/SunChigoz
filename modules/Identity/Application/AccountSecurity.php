@@ -42,6 +42,7 @@ final readonly class AccountSecurity
             } else {
                 DB::table('iam_employees')->where('id', $row->id)->update(['password_hash' => password_hash($newPassword, PASSWORD_BCRYPT)]);
             }
+            DB::table('iam_director_recovery_tokens')->where('employee_id', $row->id)->delete();
             DB::table('iam_employees')->where('id', $row->id)->increment('authorization_version');
             DB::table('iam_staff_sessions')->where('employee_id', $row->id)->whereNull('revoked_at')->update(['revoked_at' => $now]);
             DB::table('iam_security_events')->insert(['action' => 'staff.'.$action.'_changed', 'subject_employee_id' => $row->id, 'actor_employee_id' => $row->id, 'branch_id' => $device->branch_id, 'actor_kind' => 'employee', 'occurred_at' => $now]);

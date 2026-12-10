@@ -36,4 +36,13 @@
         </form>
     @endif
 </section>
+@if ($isDirector)
+<form class="mt-5 space-y-3 rounded border p-4" method="post" action="/management/account/recovery-key">@csrf
+    <h2 class="font-semibold">Generate offline Director recovery key</h2>
+    <p>Store securely offline, separate from the password. Generating a new key invalidates the previous one.</p>
+    <label class="block">Current password <input class="block rounded border p-2" name="password" type="password" required autocomplete="current-password"></label>
+    <label class="block">Fresh authenticator code <input class="block rounded border p-2" name="code" inputmode="numeric" pattern="[0-9]{6}" required autocomplete="off"></label>
+    <button class="rounded border px-4 py-2">Generate one-time offline recovery key</button>
+</form>
+@endif
 @endsection

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use Modules\Identity\Http\AccessController;
+use Modules\Identity\Http\BranchController;
 use Modules\Identity\Http\ManagementController;
+use Modules\Identity\Http\RecoveryController;
 use Modules\Identity\Http\RequireManagementPageSession;
 use Modules\Identity\Http\StaffController;
 
@@ -27,7 +29,7 @@ Route::domain(config('sunchigoz.inventory_host'))->group(function (): void {
         Route::post('/devices/{id}/{action}', [ManagementController::class, 'deviceAction'])->where('id', '[0-9]+')->where('action', 'approve|revoke');
         Route::get('/staff', [StaffController::class, 'listing'])->middleware(RequireManagementPageSession::class);
         Route::post('/staff', [StaffController::class, 'create']);
-        Route::post('/staff/{id}/{action}', [StaffController::class, 'action'])->where('id', '[0-9]+')->where('action', 'suspend|restore|reinvite');
+        Route::post('/staff/{id}/{action}', [StaffController::class, 'action'])->where('id', '[0-9]+')->where('action', 'suspend|restore|reinvite|recover');
         Route::get('/staff-activate', [StaffController::class, 'activationForm']);
         Route::post('/staff-activate', [StaffController::class, 'activate']);
         Route::get('/account', [StaffController::class, 'account'])->middleware(RequireManagementPageSession::class);
@@ -38,6 +40,11 @@ Route::domain(config('sunchigoz.inventory_host'))->group(function (): void {
         Route::post('/account/username', [AccessController::class, 'username']);
         Route::get('/sessions', [AccessController::class, 'sessions'])->middleware(RequireManagementPageSession::class);
         Route::post('/sessions/revoke', [AccessController::class, 'revokeSession']);
+        Route::get('/branches', [BranchController::class, 'listing'])->middleware(RequireManagementPageSession::class);
+        Route::post('/branches/{action}', [BranchController::class, 'change'])->where('action', 'create|terminal|assign|invite');
+        Route::post('/account/recovery-key', [RecoveryController::class, 'issue']);
+        Route::get('/recover-director', [RecoveryController::class, 'form']);
+        Route::post('/recover-director', [RecoveryController::class, 'recover']);
         Route::post('/logout', [ManagementController::class, 'logout']);
     });
 });

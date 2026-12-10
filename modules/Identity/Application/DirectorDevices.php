@@ -75,6 +75,7 @@ final readonly class DirectorDevices
             DB::table('iam_devices')->where('id', $deviceId)->update(['status' => $action === 'approve' ? 'approved' : 'revoked']);
             DB::table('iam_device_certificates')->where('device_id', $deviceId)->update(['status' => $action === 'approve' ? 'active' : 'revoked']);
             if ($action === 'revoke') {
+                DB::table('iam_device_terminals')->where('device_id', $deviceId)->delete();
                 DB::table('iam_staff_sessions')->where('device_id', $deviceId)->whereNull('revoked_at')->update(['revoked_at' => $now]);
             }
             DB::table('iam_security_events')->insert([

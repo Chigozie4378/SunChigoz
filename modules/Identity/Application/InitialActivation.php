@@ -51,7 +51,7 @@ final readonly class InitialActivation
             DB::table('iam_totp_credentials')->insert(['employee_id' => $employee->id, 'encrypted_secret' => Crypt::encryptString(base64_encode($secret)), 'last_step' => $step]);
             DB::table('iam_devices')->where('id', $device->id)->update(['status' => 'approved']);
             DB::table('iam_device_certificates')->where('id', $cert->id)->update(['status' => 'active']);
-            foreach (['management.access', 'devices.approve', 'devices.revoke', 'staff.create', 'staff.block', 'roles.assign', 'roles.permissions.update'] as $permission) {
+            foreach (['management.access', 'devices.approve', 'devices.revoke', 'staff.create', 'staff.block', 'roles.assign', 'roles.permissions.update', 'branches.manage', 'staff.edit'] as $permission) {
                 DB::table('iam_role_permissions')->insert(['role_code' => 'director', 'permission_code' => $permission]);
             }
             DB::table('iam_security_events')->insert([

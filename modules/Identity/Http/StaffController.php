@@ -66,6 +66,7 @@ final readonly class StaffController
     public function action(Request $request, string $id, string $action): Response|RedirectResponse
     {
         abort_unless(ctype_digit($id) && strlen($id) <= 18, 403);
+        abort_if($action === 'recover' && $this->input($request, 'confirmed') !== 'yes', 403);
         $result = $this->staff->change($this->token($request), $this->fp($request), (int) $id, $action, $this->input($request, 'code'), time());
         abort_if($result === null, 403);
 
@@ -118,16 +119,17 @@ final readonly class StaffController
         $actor = $this->auth->touch($token, $fp, time());
         abort_if($actor === null, 403);
 
-        return $this->page('identity.account', ['key' => null]);
+        return $this->page('identity.account', ['key' => null, 'isDirector' => $actor->role_code === 'director']);
     }
 
     public function prepareMfa(Request $request): Response
     {
         $fp = $this->fp($request);
         $token = $this->token($request);
-        abort_if($this->auth->touch($token, $fp, time()) === null, 403);
+        $actor = $this->auth->touch($token, $fp, time());
+        abort_if($actor === null, 403);
 
-        return $this->page('identity.account', ['key' => $this->newSecret($request, 'rotation', hash('sha256', $token.$fp))]);
+        return $this->page('identity.account', ['key' => $this->newSecret($request, 'rotation', hash('sha256', $token.$fp)), 'isDirector' => $actor->role_code === 'director']);
     }
 
     public function accountChange(Request $request, string $action): RedirectResponse

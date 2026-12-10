@@ -13,4 +13,5 @@
         <button class="rounded border px-4 py-2" type="submit">Sign in securely</button>
     </form>
     <p class="mt-5"><a class="underline" href="/management/staff-activate">Activate invited employee account</a></p>
+    <p class="mt-3"><a class="underline" href="/management/recover-director">Recover lost Director authenticator</a></p>
 @endsection

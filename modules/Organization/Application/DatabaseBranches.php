@@ -22,6 +22,42 @@ final class DatabaseBranches implements Branches
         return is_string($name) ? $name : null;
     }
 
+    public function listing(): array
+    {
+        return array_values(DB::table('org_branches')->where('active', true)->orderBy('name')->get(['id', 'code', 'name'])->all());
+    }
+
+    public function terminals(int $branchId): array
+    {
+        return array_values(DB::table('org_terminals')->where('branch_id', $branchId)->orderBy('code')->get(['id', 'code', 'name'])->all());
+    }
+
+    public function terminalBelongs(int $terminalId, int $branchId): bool
+    {
+        return $this->isActive($branchId) && DB::table('org_terminals')->where('id', $terminalId)->where('branch_id', $branchId)->exists();
+    }
+
+    public function create(string $code, string $name, string $warehouse): ?int
+    {
+        if (DB::transactionLevel() < 1 || DB::table('org_branches')->where('code', $code)->exists()) {
+            return null;
+        }
+        $id = (int) DB::table('org_branches')->insertGetId(['code' => $code, 'name' => $name, 'active' => true]);
+        DB::table('org_warehouses')->insert(['branch_id' => $id, 'code' => 'DEFAULT', 'name' => $warehouse, 'active' => true]);
+
+        return $id;
+    }
+
+    public function createTerminal(int $branchId, string $code, string $name): ?int
+    {
+        if (DB::transactionLevel() < 1 || ! $this->isActive($branchId)
+            || DB::table('org_terminals')->where('branch_id', $branchId)->where('code', $code)->exists()) {
+            return null;
+        }
+
+        return (int) DB::table('org_terminals')->insertGetId(['branch_id' => $branchId, 'code' => $code, 'name' => $name]);
+    }
+
     public function initialize(string $branchName, string $warehouseName): int
     {
         if (DB::transactionLevel() < 1 || DB::table('org_branches')->exists() || DB::table('org_warehouses')->exists()) {

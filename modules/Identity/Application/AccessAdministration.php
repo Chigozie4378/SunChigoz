@@ -135,6 +135,7 @@ final readonly class AccessAdministration
                 return false;
             }
             DB::table('iam_employees')->where('id', $actor->employee_id)->update(['username' => $username]);
+            DB::table('iam_director_recovery_tokens')->where('employee_id', $actor->employee_id)->delete();
             $this->invalidate((int) $actor->employee_id, $now);
             $this->audit($actor, (int) $actor->employee_id, (int) $device->branch_id, 'staff.username_changed', $now);
 

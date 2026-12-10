@@ -8,8 +8,7 @@ final class PermissionCatalog
 {
     public const WORKSPACE = 'management.access';
 
-    // Protected actions are registered but not executable in this slice.
-    // Exact-action fresh MFA and owner-service authorization are still required.
+    // Protected actions require explicit grants, fresh MFA and owner-service authorization.
     public const PROTECTED = [
         'staff.create', 'staff.edit', 'staff.block', 'roles.assign',
         'roles.permissions.update', 'devices.approve', 'devices.revoke', 'branches.manage',

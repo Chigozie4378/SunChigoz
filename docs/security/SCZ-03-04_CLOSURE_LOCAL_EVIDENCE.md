@@ -1,0 +1,3 @@
+# SCZ-03/04 consolidated candidate local evidence
+
+Operator attested current CI, working rotated MFA/fresh login and verified database backup. On 2026-12-09, baseline f2d5696add693c599fa9e039b88e28f60561dd3e and candidate tree checks passed. Isolated test then development additive migrations, synthetic identity fixtures and rollback, PHP/JS/runtime and management certificate regressions passed. Branch/terminal and recovery code now staged; no real branch, terminal, credential or recovery key generated. Hosted CI and live browser verification still required. WebAuthn, certificate provisioning and renewal, all-device/password emergency restoration and multi-PC acceptance remain outstanding. No SCZ-03/04 or R0 closure claim.
