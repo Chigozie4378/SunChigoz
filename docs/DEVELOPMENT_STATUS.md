@@ -66,3 +66,5 @@ Operator reported all Batch 3A local gates passed and pushed commit 18385ea. New
 - SCZ-03/04 consolidated partial closure candidate: branch/terminal registry, cross-branch certificate-bearing invitations, Director-assisted staff recovery and offline lost-authenticator recovery. Local gates, hosted CI and browser acceptance pending. WebAuthn, additional PC certificate provisioning/renewal, full emergency recovery and multi-PC acceptance remain open. SCZ-05 is not formally authorized by this candidate; R0 outstanding.
 
 - SCZ-05A workspace design candidate authorized for overlapping local development. Six approved themes (DEC-227), Vue navigation and current-workspace summaries; SCZ-03/04 and R0 remain open. See architecture/SCZ-05A_WORKSPACE.md.
+
+- SCZ-05B/C and SCZ-03/04 combined candidate: shared management shell, staff row filter, Director lost-password recovery and multi-branch membership. Local gates, hosted CI and browser acceptance pending; WebAuthn, certificate lifecycle and full emergency/multi-PC acceptance remain open. See architecture/SCZ-05BC_MANAGEMENT_AND_SECURITY.md.

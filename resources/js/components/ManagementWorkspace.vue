@@ -11,7 +11,22 @@ import {
   type Sidebar,
 } from '../workspace';
 
-const props = defineProps<{ name: string; role: string; branch: string; pages: Page[]; csrf: string }>();
+const props = defineProps<{
+  name: string;
+  role: string;
+  branch: string;
+  pages: Page[];
+  csrf: string;
+  currentPath?: string;
+  hasPageContent?: boolean;
+}>();
+const activePage = computed(() => props.pages.find((page) => page.href === props.currentPath));
+const administration = computed(() => props.hasPageContent === true);
+const activeId = computed(() => (administration.value ? activePage.value?.id : 'overview'));
+const activeMarker = (page: Page): 'page' | undefined => (page.id === activeId.value ? 'page' : undefined);
+const pageTitle = computed(
+  () => activePage.value?.label ?? (administration.value ? 'Management' : 'Overview'),
+);
 const theme = ref(initialTheme());
 const sidebar = ref(initialSidebar());
 const mobileOpen = ref(false);
@@ -86,7 +101,7 @@ function cycleSidebar() {
               v-for="page in filtered.filter((item) => item.group === group)"
               :key="page.id"
               :href="page.href"
-              :aria-current="page.id === 'overview' ? 'page' : undefined"
+              :aria-current="activeMarker(page)"
               :title="page.label"
               :aria-label="page.label"
               class="scz-nav-link"
@@ -126,7 +141,9 @@ function cycleSidebar() {
           >
             <WorkspaceIcon name="menu" />
           </button>
-          <div><strong>Overview</strong><small>Management workspace</small></div>
+          <div>
+            <strong>{{ pageTitle }}</strong><small>Management workspace</small>
+          </div>
         </div>
         <div class="scz-top-actions">
           <div class="scz-global-search">
@@ -170,7 +187,11 @@ function cycleSidebar() {
         </div>
       </header>
       <main id="workspace-main" class="scz-workspace-main" tabindex="-1">
-        <div class="scz-page-heading">
+        <div v-if="administration" class="scz-operational-page">
+          <p class="scz-eyebrow">Management / {{ pageTitle }}</p>
+          <div id="scz-content-outlet" v-once></div>
+        </div>
+        <div v-if="!administration" class="scz-page-heading">
           <div>
             <p class="scz-eyebrow">Management / Overview</p>
             <h1>Welcome, {{ name }}</h1>
@@ -178,7 +199,7 @@ function cycleSidebar() {
           </div>
           <span class="scz-status"><span></span>Local development</span>
         </div>
-        <div class="scz-summary-grid">
+        <div v-if="!administration" class="scz-summary-grid">
           <article class="scz-card scz-summary">
             <span class="scz-summary-icon"><WorkspaceIcon name="branches" /></span>
             <div>
@@ -208,7 +229,7 @@ function cycleSidebar() {
             </div>
           </article>
         </div>
-        <div class="scz-content-grid">
+        <div v-if="!administration" class="scz-content-grid">
           <section class="scz-card scz-page-panel">
             <div class="scz-panel-heading">
               <div>
@@ -254,7 +275,10 @@ function cycleSidebar() {
                 <WorkspaceIcon name="account" />
                 <div><strong>Session authenticated</strong><small>Server-side authorization</small></div>
               </div>
-              <a class="scz-open" href="/management/account"
+              <a
+                v-if="pages.some((page) => page.id === 'account')"
+                class="scz-open"
+                href="/management/account"
                 >Account security <WorkspaceIcon name="chevron"
               /></a>
             </section>

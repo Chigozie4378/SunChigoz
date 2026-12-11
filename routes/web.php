@@ -29,6 +29,7 @@ Route::domain(config('sunchigoz.inventory_host'))->group(function (): void {
         Route::post('/devices/{id}/{action}', [ManagementController::class, 'deviceAction'])->where('id', '[0-9]+')->where('action', 'approve|revoke');
         Route::get('/staff', [StaffController::class, 'listing'])->middleware(RequireManagementPageSession::class);
         Route::post('/staff', [StaffController::class, 'create']);
+        Route::post('/staff/{id}/branch', [StaffController::class, 'branchMembership'])->where('id', '[0-9]+');
         Route::post('/staff/{id}/{action}', [StaffController::class, 'action'])->where('id', '[0-9]+')->where('action', 'suspend|restore|reinvite|recover');
         Route::get('/staff-activate', [StaffController::class, 'activationForm']);
         Route::post('/staff-activate', [StaffController::class, 'activate']);
@@ -45,6 +46,8 @@ Route::domain(config('sunchigoz.inventory_host'))->group(function (): void {
         Route::post('/account/recovery-key', [RecoveryController::class, 'issue']);
         Route::get('/recover-director', [RecoveryController::class, 'form']);
         Route::post('/recover-director', [RecoveryController::class, 'recover']);
+        Route::get('/recover-password', [RecoveryController::class, 'passwordForm']);
+        Route::post('/recover-password', [RecoveryController::class, 'passwordRecover']);
         Route::post('/logout', [ManagementController::class, 'logout']);
     });
 });

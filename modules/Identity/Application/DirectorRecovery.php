@@ -84,4 +84,38 @@ final readonly class DirectorRecovery
             return true;
         }, 3);
     }
+
+    public function recoverPassword(string $fp, string $username, string $recovery, string $newPassword, string $otp, int $now): bool
+    {
+        $username = StaffUsername::normalize($username);
+        if ($username === null || ! $this->passwordValid($newPassword) || ! preg_match('/^[a-f0-9]{64}$/D', $recovery)) {
+            return false;
+        }
+
+        return DB::transaction(function () use ($fp, $username, $recovery, $newPassword, $otp, $now): bool {
+            $this->auth->lock();
+            $device = $this->auth->device($fp, $now);
+            if ($device === null || ! $this->auth->attempt('device:'.$device->device_id, $now)) {
+                return false;
+            }
+            $employee = DB::table('iam_employees')->where('username', $username)->where('role_code', 'director')->where('status', 'active')->first();
+            if ($employee === null || ! $this->auth->attempt('employee:'.$employee->id, $now)
+                || ! DB::table('iam_employee_branches')->where('employee_id', $employee->id)->where('branch_id', $device->branch_id)->exists()
+                || ! is_string($employee->password_hash) || password_verify($newPassword, $employee->password_hash)) {
+                return false;
+            }
+            $row = DB::table('iam_director_recovery_tokens')->where('employee_id', $employee->id)->lockForUpdate()->first();
+            if ($row === null || ! hash_equals((string) $row->token_hash, hash('sha256', $recovery))
+                || ! $this->auth->consumeTotp((int) $employee->id, $otp, $now)) {
+                return false;
+            }
+            DB::table('iam_employees')->where('id', $employee->id)->update(['password_hash' => password_hash($newPassword, PASSWORD_BCRYPT), 'authorization_version' => (int) $employee->authorization_version + 1]);
+            DB::table('iam_director_recovery_tokens')->where('employee_id', $employee->id)->delete();
+            DB::table('iam_staff_sessions')->where('employee_id', $employee->id)->whereNull('revoked_at')->update(['revoked_at' => $now]);
+            DB::table('iam_security_events')->insert(['action' => 'director.password_recovered', 'subject_employee_id' => $employee->id,
+                'actor_employee_id' => $employee->id, 'branch_id' => $device->branch_id, 'actor_kind' => 'director', 'occurred_at' => $now]);
+
+            return true;
+        }, 3);
+    }
 }

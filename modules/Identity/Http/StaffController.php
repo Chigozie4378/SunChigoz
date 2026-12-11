@@ -52,7 +52,16 @@ final readonly class StaffController
         $rows = $this->staff->listing($this->token($request), $this->fp($request), time());
         abort_if($rows === null, 403);
 
-        return $this->page('identity.staff', ['staff' => $rows]);
+        return $this->page('identity.staff', ['staff' => $rows, 'branchOptions' => $this->staff->branchOptions($this->token($request), $this->fp($request), time())]);
+    }
+
+    public function branchMembership(Request $request, string $id): RedirectResponse
+    {
+        $branch = $this->input($request, 'branch');
+        abort_unless(ctype_digit($id) && strlen($id) <= 18 && ctype_digit($branch) && strlen($branch) <= 18, 403);
+        abort_unless($this->staff->changeBranch($this->token($request), $this->fp($request), (int) $id, (int) $branch, $this->input($request, 'action'), $this->input($request, 'code'), time()), 403);
+
+        return redirect('/management/staff');
     }
 
     public function create(Request $request): Response

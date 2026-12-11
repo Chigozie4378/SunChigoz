@@ -1,7 +1,8 @@
 import { createApp, nextTick } from 'vue';
 import { describe, expect, it } from 'vitest';
+import { mountManagementWorkspace } from '../../resources/js/app';
 import ManagementWorkspace from '../../resources/js/components/ManagementWorkspace.vue';
-import { readPages, searchPages, themes, type Page } from '../../resources/js/workspace';
+import { filterAdminRows, readPages, searchPages, themes, type Page } from '../../resources/js/workspace';
 
 const pages: Page[] = [
   { id: 'overview', label: 'Overview', href: '/management/workspace', group: 'Workspace' },
@@ -61,6 +62,90 @@ describe('management workspace', () => {
       app.unmount();
       host.remove();
       localStorage.clear();
+    }
+  });
+
+  it('renders active administration navigation, a content outlet and CSRF sign-out', () => {
+    const host = document.createElement('div');
+    const app = createApp(ManagementWorkspace, {
+      name: 'ExampleEmployee',
+      role: 'staff',
+      branch: 'Example Branch',
+      pages,
+      csrf: 'fixture',
+      currentPath: '/management/account',
+      hasPageContent: true,
+    });
+    app.mount(host);
+    try {
+      expect(host.querySelector('[aria-current="page"]')?.getAttribute('href')).toBe('/management/account');
+      expect(host.querySelector('#scz-content-outlet')).not.toBeNull();
+      expect(host.querySelector('.scz-summary-grid')).toBeNull();
+      expect(
+        host.querySelector<HTMLInputElement>('form[action="/management/logout"] input[name="_token"]')?.value,
+      ).toBe('fixture');
+    } finally {
+      app.unmount();
+      localStorage.clear();
+    }
+  });
+
+  it('filters only existing rows without changing the original forms or input values', () => {
+    const host = document.createElement('div');
+    host.innerHTML =
+      '<section data-scz-row="First employee"><form method="post" action="/management/staff/1/suspend"><input name="_token" value="fixture"></form></section><section data-scz-row="Second employee"></section>';
+    const first = host.querySelector('form');
+    expect(filterAdminRows(host, 'second')).toBe(1);
+    expect(host.querySelector<HTMLElement>('[data-scz-row]')?.hidden).toBe(true);
+    expect(filterAdminRows(host, '')).toBe(2);
+    expect(host.querySelector('form')).toBe(first);
+    expect(first?.querySelector('input')?.value).toBe('fixture');
+  });
+
+  it('mounts the actual server form inside the shared shell for every administration page', async () => {
+    const routes = [
+      ['staff', 'Employees'],
+      ['access', 'Roles and permissions'],
+      ['branches', 'Branches and terminals'],
+      ['devices', 'Authorized computers'],
+      ['account', 'Account security'],
+      ['sessions', 'My sessions'],
+    ];
+    for (const [id, title] of routes) {
+      const host = document.createElement('div');
+      const content = document.createElement('div');
+      host.dataset.currentPath = `/management/${id}`;
+      host.innerHTML = `<nav><a data-page="overview" data-group="Workspace" href="/management/workspace">Overview</a><a data-page="${id}" data-group="Administration" href="/management/${id}">${title}</a><form><input type="hidden" name="_token" value="fixture"></form></nav>`;
+      content.id = 'scz-page-content';
+      content.innerHTML =
+        '<h1>Actual page</h1><form method="post" action="/management/fixture"><input name="_token" value="fixture"><input name="code" value="123456"></form>';
+      document.body.append(host, content);
+      const form = content.querySelector('form');
+      let cleanup: ReturnType<typeof mountManagementWorkspace> = undefined;
+      try {
+        cleanup = mountManagementWorkspace(host);
+        expect(cleanup).toBeTypeOf('function');
+        expect(host.querySelector('#scz-content-outlet #scz-page-content')).toBe(content);
+        expect(host.querySelector('#scz-content-outlet form')).toBe(form);
+        expect(host.querySelector('.scz-summary-grid')).toBeNull();
+        expect(host.querySelector('.scz-content-grid')).toBeNull();
+        expect(host.querySelector('[aria-current="page"]')?.getAttribute('href')).toBe(`/management/${id}`);
+        expect(host.querySelector('.scz-top-title strong')?.textContent).toBe(title);
+        const theme = host.querySelector<HTMLSelectElement>('.scz-theme select');
+        if (!theme) throw new Error('Missing theme selector');
+        theme.value = 'dark';
+        theme.dispatchEvent(new Event('change'));
+        await nextTick();
+        expect(host.querySelector('.scz-shell')?.getAttribute('data-theme')).toBe('dark');
+        expect(host.querySelector('#scz-content-outlet form')).toBe(form);
+        expect(form?.querySelector<HTMLInputElement>('input[name="code"]')?.value).toBe('123456');
+        expect(form?.getAttribute('action')).toBe('/management/fixture');
+      } finally {
+        cleanup?.();
+        host.remove();
+        content.remove();
+        localStorage.clear();
+      }
     }
   });
 });

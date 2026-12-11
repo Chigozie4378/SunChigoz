@@ -3,13 +3,13 @@
 @section('content')
 <h1 class="mt-5 text-3xl font-semibold">Roles and access</h1>
 <p class="mt-3"><a class="underline" href="/management/workspace">Back to workspace</a></p>
-<p class="mt-3">Manage employees assigned only to this computer's branch. Director accounts and protected permissions cannot be edited here. Changes revoke the employee's existing sessions. Use a fresh authenticator code for each change.</p>
+<p class="mt-3">Manage employees assigned to this computer's branch. Global role changes require authority in all the employee's branches; workspace exceptions are scoped to this branch. Director accounts and protected permissions cannot be edited here. Changes revoke the employee's existing sessions. Use a fresh authenticator code for each change.</p>
 <p class="mt-3">Workspace access is not permission to perform sales or other business operations. Inherit uses the role's current grant; non-Director roles currently have no default workspace grant.</p>
 @forelse ($staff as $employee)
     <section class="mt-4 rounded border p-4">
         <h2 class="font-semibold">{{ $employee->name }}</h2>
         <p>{{ $employee->username }} · {{ $employee->role_code }} · {{ $employee->status }}</p>
-        @if ($roleAllowed)
+        @if ($employee->role_change_allowed)
             <form class="mt-3 space-y-2" method="post" action="/management/access/{{ $employee->id }}/role">@csrf
                 <label class="block">Primary role <select class="block rounded border p-2" name="value" required>
                     @foreach (['staff','manager','cashier','accountant','digiter'] as $role)

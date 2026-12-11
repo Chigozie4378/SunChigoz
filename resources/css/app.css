@@ -174,3 +174,79 @@ body { background: var(--scz-bg); color: var(--scz-text); }
     .scz-page-heading { align-items: flex-start; flex-wrap: wrap; }
 }
 @media (max-width: 390px) { .scz-summary-grid { grid-template-columns: minmax(0,1fr); } .scz-profile { display: none; } }
+
+
+/* SCZ-05B: server-rendered forms inside the existing Vue shell. */
+.scz-fallback-nav { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+.scz-operational-page .scz-administration { max-width: none; margin: 0; padding: 0; }
+.scz-administration h1 { margin-top: .55rem; font-size: clamp(1.4rem, 2.4vw, 1.85rem); font-weight: 700; letter-spacing: -.025em; }
+.scz-administration p { overflow-wrap: anywhere; }
+.scz-administration > p { color: var(--ws-muted, var(--scz-muted)); max-width: 90ch; }
+.scz-administration :is(form.rounded, section.rounded), .scz-admin-table {
+    border: 1px solid var(--ws-line, var(--scz-border)); border-radius: .55rem; background: var(--ws-surface, var(--scz-surface)); padding: 1rem; min-width: 0;
+}
+.scz-administration :is(h2,h3) { font-size: .98rem; font-weight: 650; }
+.scz-administration label, .scz-auth-main label { font-size: .82rem; font-weight: 550; }
+.scz-administration :is(input:not([type='hidden']):not([type='checkbox']),select), .scz-auth-main :is(input:not([type='hidden']):not([type='checkbox']),select) {
+    background: var(--ws-surface, var(--scz-surface)); color: var(--ws-text, var(--scz-text)); border: 1px solid var(--ws-line, var(--scz-border)); border-radius: .35rem; width: min(100%, 30rem); padding: .55rem .7rem; margin-top: .3rem;
+}
+.scz-administration button, .scz-auth-main button { background: var(--ws-accent, var(--scz-accent)); color: var(--ws-on-accent, #fff); border: 1px solid transparent; border-radius: .35rem; font-weight: 600; cursor: pointer; padding: .55rem .8rem; }
+.scz-administration :is(a,summary), .scz-auth-main a { color: var(--ws-accent, var(--scz-accent)); }
+.scz-administration :is(input,select,button,a,summary):focus-visible, .scz-auth-main :is(input,select,button,a):focus-visible { outline: 2px solid var(--ws-accent, var(--scz-accent)); outline-offset: 3px; }
+.scz-admin-table h2 { padding-bottom: 1rem; }
+.scz-admin-table table { width: 100%; border-collapse: collapse; text-align: left; }
+.scz-admin-table :is(th,td) { padding: .75rem; border-top: 1px solid var(--ws-line, var(--scz-border)); vertical-align: top; }
+.scz-admin-table th { background: var(--ws-bg, var(--scz-bg)); font-size: .75rem; color: var(--ws-muted, var(--scz-muted)); }
+.scz-admin-table summary { cursor: pointer; font-weight: 600; }
+.scz-admin-status { display: inline-block; border: 1px solid var(--ws-line, var(--scz-border)); padding: .15rem .45rem; border-radius: .25rem; }
+.scz-admin-status[data-status='active'] { color: var(--ws-good, #16663d); background: var(--ws-good-bg, #e6f4eb); }
+.scz-auth-main { max-width: 38rem; }
+.scz-auth-main .scaffold { border-top: 5px solid var(--scz-accent); box-shadow: 0 12px 32px #14263a12; }
+.scz-auth-main form label { display: block; }
+
+.scz-admin-filter { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; padding-bottom: 1rem; }
+.scz-admin-filter label { flex: 1 1 16rem; }
+.scz-admin-filter input { display: block; }
+.scz-admin-filter span { color: var(--ws-muted, var(--scz-muted)); font-size: .8rem; }
+.scz-admin-table tr[hidden] { display: none; }
+
+/* SCZ-05BC HF01: compact, theme-aware operational workspaces. */
+.scz-operational-page { min-width: 0; }
+.scz-operational-page > .scz-eyebrow { margin-bottom: .75rem; }
+.scz-operational-page .scz-administration { display: flow-root; color: var(--ws-text); }
+.scz-operational-page .scz-administration > h1 { margin: 0 0 .5rem; }
+.scz-operational-page .scz-administration > p { margin-top: .5rem; line-height: 1.55; }
+.scz-operational-page .scz-administration > p:has(> a:only-child) { font-size: .8rem; }
+.scz-operational-page .scz-administration > :is(form,section,.scz-admin-table) {
+    margin-top: 1rem; padding: 1.2rem; border: 1px solid var(--ws-line); border-radius: .55rem;
+    background: var(--ws-surface); box-shadow: 0 2px 6px #00000008;
+}
+.scz-operational-page .scz-administration :is(h2,h3) { font-size: 1rem; color: var(--ws-text); }
+.scz-operational-page .scz-administration :is(form,section) > p { color: var(--ws-muted); line-height: 1.5; }
+.scz-operational-page .scz-administration form {
+    display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .85rem 1.25rem; align-items: end;
+}
+.scz-operational-page .scz-administration form > * { margin-block: 0; min-width: 0; }
+.scz-operational-page .scz-administration form > :not(label) { grid-column: 1 / -1; }
+.scz-operational-page .scz-administration form > label:has(input[type='checkbox']) { grid-column: 1 / -1; }
+.scz-operational-page .scz-administration form > :is(h2,h3) { margin-bottom: .1rem; }
+.scz-operational-page .scz-administration form > button { justify-self: start; max-width: 100%; white-space: normal; text-align: left; }
+.scz-operational-page .scz-administration form :is(input:not([type='hidden']):not([type='checkbox']),select) {
+    display: block; width: 100%; max-width: none; min-height: 2.5rem; margin-top: .35rem; background: var(--ws-bg);
+}
+.scz-operational-page .scz-administration form input[type='checkbox'] { accent-color: var(--ws-accent); }
+.scz-operational-page .scz-administration section > form { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--ws-line); }
+.scz-operational-page .scz-administration .scz-admin-table { padding: 0; overflow: hidden; }
+.scz-operational-page .scz-admin-table > :is(h2, [data-scz-table-filter]) { padding: .9rem 1.2rem 0; }
+.scz-operational-page .scz-admin-filter input { width: 100%; max-width: 32rem; background: var(--ws-bg); }
+.scz-operational-page .scz-admin-table :is(th,td) { padding: .8rem 1rem; }
+.scz-operational-page .scz-admin-table details[open] { min-width: min(24rem,65vw); }
+.scz-operational-page .scz-admin-table details form { grid-template-columns: minmax(0,1fr); padding: .8rem; border: 1px solid var(--ws-line); border-radius: .4rem; margin-top: .75rem; }
+.scz-operational-page .scz-admin-table details form > label { grid-column: 1 / -1; }
+.scz-operational-page .scz-administration button:hover { filter: brightness(.94); }
+.scz-operational-page .scz-administration :is(.border,.border-t) { border-color: var(--ws-line); }
+.scz-shell[data-theme='dark'] .scz-administration, .scz-shell[data-theme='dark-blue-white'] .scz-administration { color-scheme: dark; }
+@media (max-width: 900px) {
+    .scz-operational-page .scz-administration form { grid-template-columns: minmax(0,1fr); }
+    .scz-operational-page .scz-administration > :is(form,section) { padding: .9rem; }
+}

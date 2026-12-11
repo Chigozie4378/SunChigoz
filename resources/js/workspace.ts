@@ -60,3 +60,14 @@ export function initialSidebar(): Sidebar {
   const value = readPreference('sidebar');
   return value === 'compact' || value === 'hidden' ? value : 'expanded';
 }
+
+// Filter only the already authorized server-rendered rows; never fetch or persist employee data.
+export function filterAdminRows(host: HTMLElement, query: string): number {
+  const term = query.trim().toLowerCase();
+  let visible = 0;
+  for (const row of host.querySelectorAll<HTMLElement>('[data-scz-row]')) {
+    row.hidden = !(row.dataset.sczRow ?? '').toLowerCase().includes(term);
+    if (!row.hidden) visible += 1;
+  }
+  return visible;
+}

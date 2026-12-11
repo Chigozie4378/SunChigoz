@@ -7,17 +7,20 @@ namespace Modules\Identity\Http;
 use Closure;
 use Illuminate\Http\Request;
 use Modules\Identity\Application\StaffAuthentication;
+use Modules\Identity\Application\WorkspaceNavigation;
 use Modules\Identity\Domain\ManagementPageStatus;
 use Symfony\Component\HttpFoundation\Response;
 
 final readonly class RequireManagementPageSession
 {
-    public function __construct(private StaffAuthentication $auth) {}
+    public function __construct(private StaffAuthentication $auth, private WorkspaceNavigation $navigation) {}
 
     public function handle(Request $request, Closure $next): Response
     {
         $token = $request->session()->get('scz.staff_token');
-        $status = $this->auth->pageStatus(VerifiedDevice::fingerprint($request), is_string($token) ? $token : '', time());
+        $fp = VerifiedDevice::fingerprint($request);
+        $now = time();
+        $status = $this->auth->pageStatus($fp, is_string($token) ? $token : '', $now);
         if ($status === ManagementPageStatus::DeviceDenied) {
             abort(403);
         }
@@ -34,6 +37,16 @@ final readonly class RequireManagementPageSession
         }
 
         // Do not touch last_seen here; the action's own authorization must succeed first.
-        return $next($request);
+        $actor = $fp !== null && is_string($token) ? $this->auth->current($token, $fp, $now) : null;
+        $presentation = $actor !== null ? $this->navigation->build($actor, $fp, $now) : null;
+        if ($presentation !== null) {
+            $request->attributes->set('scz.shell', ['name' => $actor->name, 'role' => $actor->role_code, 'branch' => $presentation['branch'], 'links' => $presentation['links']]);
+        }
+        $response = $next($request);
+        if ($presentation !== null && $response->getStatusCode() === 200 && str_starts_with((string) $response->headers->get('Content-Type'), 'text/html')) {
+            $response->headers->set('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+        }
+
+        return $response;
     }
 }

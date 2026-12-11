@@ -23,6 +23,22 @@ final readonly class AccessAdministration
                 ->where('permission_code', $permission)->where('effect', 'deny')->exists();
     }
 
+    private function allRoleBranchesPermitted(stdClass $actor, int $employee): bool
+    {
+        $branches = DB::table('iam_employee_branches')->where('employee_id', $employee)->pluck('branch_id');
+        if ($branches->isEmpty()) {
+            return false;
+        }
+        foreach ($branches as $branch) {
+            if (! DB::table('iam_employee_branches')->where('employee_id', $actor->employee_id)->where('branch_id', $branch)->exists()
+                || ! $this->permitted($actor, (int) $branch, 'roles.assign')) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private function fresh(stdClass $actor, string $code, int $now): bool
     {
         return $this->auth->attempt('device:'.$actor->device_id, $now)
@@ -64,9 +80,11 @@ final readonly class AccessAdministration
                     $join->on('p.employee_id', '=', 'e.id')->on('p.branch_id', '=', 'b.branch_id')->where('p.permission_code', PermissionCatalog::WORKSPACE);
                 })
                 ->where('b.branch_id', $branch)->where('e.role_code', '<>', 'director')
-                ->whereNotExists(function ($query) use ($branch): void {
-                    $query->selectRaw('1')->from('iam_employee_branches as other')->whereColumn('other.employee_id', 'e.id')->where('other.branch_id', '<>', $branch);
-                })->orderBy('e.name')->get(['e.id', 'e.name', 'e.username', 'e.role_code', 'e.status', 'p.effect']);
+                ->orderBy('e.name')->get(['e.id', 'e.name', 'e.username', 'e.role_code', 'e.status', 'p.effect']);
+
+            foreach ($rows as $row) {
+                $row->role_change_allowed = $roleAllowed && $this->allRoleBranchesPermitted($actor, (int) $row->id);
+            }
 
             return ['staff' => array_values($rows->all()), 'roleAllowed' => $roleAllowed, 'workspaceAllowed' => $workspaceAllowed];
         }, 3);
@@ -91,7 +109,7 @@ final readonly class AccessAdministration
             $target = DB::table('iam_employees')->where('id', $id)->where('role_code', '<>', 'director')->first();
             if ($target === null || ! in_array($target->status, ['pending', 'active', 'suspended'], true)
                 || ! DB::table('iam_employee_branches')->where('employee_id', $id)->where('branch_id', $branch)->exists()
-                || DB::table('iam_employee_branches')->where('employee_id', $id)->count() !== 1) {
+                || ($action === 'role' && ! $this->allRoleBranchesPermitted($actor, $id))) {
                 return false;
             }
             $permission = DB::table('iam_employee_permissions')->where('employee_id', $id)->where('branch_id', $branch)->where('permission_code', PermissionCatalog::WORKSPACE);

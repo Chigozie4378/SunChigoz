@@ -82,4 +82,29 @@ final readonly class RecoveryController
 
         return redirect('/management/login');
     }
+
+    public function passwordForm(Request $request): Response|RedirectResponse
+    {
+        $fp = $this->fp($request);
+        if ($this->auth->current($this->token($request), $fp, time()) !== null) {
+            return redirect('/management/account');
+        }
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return $this->page('identity.recover-password', []);
+    }
+
+    public function passwordRecover(Request $request): RedirectResponse
+    {
+        $fp = $this->fp($request);
+        abort_unless($this->token($request) === '', 403);
+        $password = $this->input($request, 'new_password');
+        abort_unless(hash_equals($password, $this->input($request, 'new_password_confirmation'))
+            && $this->recovery->recoverPassword($fp, $this->input($request, 'username'), $this->input($request, 'recovery'), $password, $this->input($request, 'code'), time()), 403);
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect('/management/login');
+    }
 }

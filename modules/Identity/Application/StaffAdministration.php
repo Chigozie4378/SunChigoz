@@ -9,11 +9,12 @@ use Illuminate\Support\Facades\DB;
 use Modules\Identity\Domain\Role;
 use Modules\Identity\Domain\StaffUsername;
 use Modules\Identity\Domain\Totp;
+use Modules\Organization\PublicApi\Branches;
 use stdClass;
 
 final readonly class StaffAdministration
 {
-    public function __construct(private StaffAuthentication $auth) {}
+    public function __construct(private StaffAuthentication $auth, private Branches $branches) {}
 
     private function director(string $token, string $fp, int $now): ?stdClass
     {
@@ -32,6 +33,81 @@ final readonly class StaffAdministration
         return DB::table('iam_role_permissions')->where('role_code', 'director')->where('permission_code', $permission)->exists()
             && ! DB::table('iam_employee_permissions')->where('employee_id', $actor->employee_id)->where('branch_id', $actor->branch_id)
                 ->where('permission_code', $permission)->where('effect', 'deny')->exists();
+    }
+
+    private function permittedAt(int $directorId, int $branch, string $permission): bool
+    {
+        return DB::table('iam_employee_branches')->where('employee_id', $directorId)->where('branch_id', $branch)->exists()
+            && DB::table('iam_role_permissions')->where('role_code', 'director')->where('permission_code', $permission)->exists()
+            && ! DB::table('iam_employee_permissions')->where('employee_id', $directorId)->where('branch_id', $branch)->where('permission_code', $permission)->where('effect', 'deny')->exists();
+    }
+
+    private function allBranchesPermitted(int $directorId, int $employeeId, string $permission): bool
+    {
+        $branches = DB::table('iam_employee_branches')->where('employee_id', $employeeId)->pluck('branch_id');
+        if ($branches->isEmpty()) {
+            return false;
+        }
+        foreach ($branches as $branch) {
+            if (! $this->permittedAt($directorId, (int) $branch, $permission)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** @return list<stdClass> */
+    public function branchOptions(string $token, string $fp, int $now): array
+    {
+        $actor = $this->director($token, $fp, $now);
+        if ($actor === null || ! $this->permitted($actor, 'staff.edit') || ! $this->permitted($actor, 'branches.manage')) {
+            return [];
+        }
+
+        return array_values(array_filter($this->branches->listing(), fn (stdClass $branch): bool => $this->permittedAt((int) $actor->employee_id, (int) $branch->id, 'staff.edit')
+            && $this->permittedAt((int) $actor->employee_id, (int) $branch->id, 'branches.manage')));
+    }
+
+    // Membership changes are not business permission grants. Existing explicit denies survive removal and re-addition.
+    public function changeBranch(string $token, string $fp, int $employeeId, int $branchId, string $action, string $code, int $now): bool
+    {
+        if ($employeeId < 1 || $branchId < 1 || ! in_array($action, ['add', 'remove'], true)) {
+            return false;
+        }
+
+        return DB::transaction(function () use ($token, $fp, $employeeId, $branchId, $action, $code, $now): bool {
+            $this->auth->lock();
+            $actor = $this->director($token, $fp, $now);
+            if ($actor === null || ! $this->permitted($actor, 'staff.edit') || ! $this->permitted($actor, 'branches.manage')
+                || ! $this->branches->isActive($branchId) || ! $this->permittedAt((int) $actor->employee_id, $branchId, 'staff.edit')
+                || ! $this->permittedAt((int) $actor->employee_id, $branchId, 'branches.manage')) {
+                return false;
+            }
+            $target = DB::table('iam_employees')->where('id', $employeeId)->where('role_code', '<>', 'director')->where('status', 'active')->first();
+            $memberships = DB::table('iam_employee_branches')->where('employee_id', $employeeId);
+            if ($target === null || ! (clone $memberships)->where('branch_id', $actor->branch_id)->exists()
+                || ! $this->allBranchesPermitted((int) $actor->employee_id, $employeeId, 'staff.edit')) {
+                return false;
+            }
+            $exists = (clone $memberships)->where('branch_id', $branchId)->exists();
+            if (($action === 'add' && $exists) || ($action === 'remove' && (! $exists || $memberships->count() <= 1)) || ! $this->fresh($actor, $code, $now)) {
+                return false;
+            }
+            if ($action === 'add') {
+                DB::table('iam_employee_branches')->insert(['employee_id' => $employeeId, 'branch_id' => $branchId]);
+            } else {
+                (clone $memberships)->where('branch_id', $branchId)->delete();
+                DB::table('iam_employee_permissions')->where('employee_id', $employeeId)->where('branch_id', $branchId)->where('effect', 'allow')->delete();
+            }
+            DB::table('iam_employees')->where('id', $employeeId)->increment('authorization_version');
+            DB::table('iam_staff_sessions')->where('employee_id', $employeeId)->whereNull('revoked_at')->update(['revoked_at' => $now]);
+            DB::table('iam_security_events')->insert(['action' => 'staff.branch.'.$action, 'subject_employee_id' => $employeeId,
+                'actor_employee_id' => $actor->employee_id, 'branch_id' => $branchId, 'actor_kind' => 'director', 'occurred_at' => $now]);
+            DB::table('iam_staff_sessions')->where('session_hash', $actor->session_hash)->update(['last_seen_at' => $now]);
+
+            return true;
+        }, 3);
     }
 
     private function fresh(stdClass $actor, string $code, int $now): bool
@@ -58,8 +134,15 @@ final readonly class StaffAdministration
             }
             DB::table('iam_staff_sessions')->where('session_hash', $actor->session_hash)->update(['last_seen_at' => $now]);
 
-            return array_values(DB::table('iam_employees as e')->join('iam_employee_branches as b', 'b.employee_id', '=', 'e.id')
-                ->where('b.branch_id', $actor->branch_id)->orderBy('e.name')->get(['e.id', 'e.name', 'e.username', 'e.role_code', 'e.status'])->all());
+            $rows = DB::table('iam_employees as e')->join('iam_employee_branches as b', 'b.employee_id', '=', 'e.id')
+                ->where('b.branch_id', $actor->branch_id)->orderBy('e.name')->get(['e.id', 'e.name', 'e.username', 'e.role_code', 'e.status'])->all();
+            foreach ($rows as $row) {
+                $row->assigned_branches = DB::table('iam_employee_branches')->where('employee_id', $row->id)
+                    ->whereIn('branch_id', DB::table('iam_employee_branches')->where('employee_id', $actor->employee_id)->select('branch_id'))
+                    ->pluck('branch_id')->map(static fn ($id): int => (int) $id)->all();
+            }
+
+            return array_values($rows);
         }, 3);
     }
 
@@ -118,6 +201,9 @@ final readonly class StaffAdministration
                 || DB::table('iam_employee_permissions')->where('employee_id', $row->issued_by)->where('branch_id', $device->branch_id)->where('permission_code', $permission)->where('effect', 'deny')->exists()) {
                 return false;
             }
+            if ($row->purpose === 'recovery' && ! $this->allBranchesPermitted((int) $row->issued_by, (int) $row->id, 'staff.edit')) {
+                return false;
+            }
             $step = Totp::matchingStep($secret, $code, $now, null);
             if ($step === null) {
                 return false;
@@ -150,7 +236,7 @@ final readonly class StaffAdministration
             }
             $target = DB::table('iam_employees')->where('id', $id)->where('role_code', '<>', 'director')->first();
             if ($target === null || ! DB::table('iam_employee_branches')->where('employee_id', $id)->where('branch_id', $actor->branch_id)->exists()
-                || DB::table('iam_employee_branches')->where('employee_id', $id)->count() !== 1
+                || ! $this->allBranchesPermitted((int) $actor->employee_id, $id, $permission)
                 || ! ((in_array($action, ['suspend', 'recover'], true) && $target->status === 'active') || ($action === 'restore' && $target->status === 'suspended') || ($action === 'reinvite' && $target->status === 'pending'))
                 || ! $this->fresh($actor, $code, $now)) {
                 return null;
