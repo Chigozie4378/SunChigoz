@@ -104,6 +104,7 @@ describe('management workspace', () => {
 
   it('mounts the actual server form inside the shared shell for every administration page', async () => {
     const routes = [
+      ['catalogue', 'Product catalogue'],
       ['staff', 'Employees'],
       ['access', 'Roles and permissions'],
       ['branches', 'Branches and terminals'],

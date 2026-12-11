@@ -26,6 +26,7 @@ defineProps<{ name: string }>();
       v-else-if="name === 'branches'"
       d="M3 21h18M6 21V3h12v18M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1M10 21v-3h4v3"
     />
+    <path v-else-if="name === 'catalogue'" d="m12 3 9 5v8l-9 5-9-5V8zm0 9 9-4m-9 4L3 8m9 4v9" />
     <path v-else-if="name === 'devices'" d="M3 4h18v13H3zm9 13v4m-4 0h8" />
     <path v-else-if="name === 'sessions'" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 5v5l4 2" />
     <path v-else-if="name === 'search'" d="M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0z" />

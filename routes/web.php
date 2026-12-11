@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use Modules\Catalogue\Http\CatalogueController;
 use Modules\Identity\Http\AccessController;
 use Modules\Identity\Http\BranchController;
 use Modules\Identity\Http\ManagementController;
@@ -49,6 +50,10 @@ Route::domain(config('sunchigoz.inventory_host'))->group(function (): void {
         Route::post('/recover-director', [RecoveryController::class, 'recover']);
         Route::get('/recover-password', [RecoveryController::class, 'passwordForm']);
         Route::post('/recover-password', [RecoveryController::class, 'passwordRecover']);
+        Route::get('/catalogue', [CatalogueController::class, 'index'])->middleware(RequireManagementPageSession::class);
+        Route::post('/catalogue/masters/{kind}', [CatalogueController::class, 'master'])->where('kind', 'category|brand|unit');
+        Route::post('/catalogue/products', [CatalogueController::class, 'product']);
+        Route::post('/catalogue/products/{id}', [CatalogueController::class, 'product'])->where('id', '[a-f0-9]{32}');
         Route::post('/logout', [ManagementController::class, 'logout']);
     });
 });

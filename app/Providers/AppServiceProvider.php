@@ -7,8 +7,10 @@ namespace App\Providers;
 use App\Shared\ModuleDefinition;
 use App\Shared\ModuleRegistry;
 use Illuminate\Support\ServiceProvider;
+use Modules\Catalogue\CatalogueServiceProvider;
 use Modules\Identity\Domain\PermissionCatalog;
 use Modules\Identity\IdentityServiceProvider;
+use Modules\Identity\PublicApi\CatalogueAccess;
 use Modules\Identity\PublicApi\WorkspaceAccess;
 use Modules\Organization\OrganizationServiceProvider;
 use Modules\Organization\PublicApi\Branches;
@@ -50,7 +52,7 @@ class AppServiceProvider extends ServiceProvider
                 owner: 'Employee identity, device registry and permissions',
                 provider: IdentityServiceProvider::class,
                 dependencies: ['Organization'],
-                contracts: [WorkspaceAccess::class],
+                contracts: [WorkspaceAccess::class, CatalogueAccess::class],
                 migrations: [
                     'database/migrations/2026_12_03_000003_create_identity_tables.php',
                     'database/migrations/2026_12_03_000004_create_device_session_tables.php',
@@ -64,10 +66,28 @@ class AppServiceProvider extends ServiceProvider
                     'database/migrations/2026_12_09_000013_create_director_recovery_tokens.php',
                     'database/migrations/2026_12_09_000014_add_staff_invite_purpose.php',
                     'database/migrations/2026_12_09_000015_grant_director_branch_and_recovery_administration.php',
+                    'database/migrations/2026_12_11_000021_grant_catalogue_permissions.php',
                 ],
                 permissions: [PermissionCatalog::WORKSPACE, ...PermissionCatalog::PROTECTED],
                 events: [],
                 testOwner: 'Identity',
+            ),
+            new ModuleDefinition(
+                name: 'Catalogue',
+                owner: 'Central product master data',
+                provider: CatalogueServiceProvider::class,
+                dependencies: ['Identity'],
+                contracts: [],
+                migrations: [
+                    'database/migrations/2026_12_11_000016_create_catalogue_categories.php',
+                    'database/migrations/2026_12_11_000017_create_catalogue_brands.php',
+                    'database/migrations/2026_12_11_000018_create_catalogue_units.php',
+                    'database/migrations/2026_12_11_000019_create_catalogue_products.php',
+                    'database/migrations/2026_12_11_000020_create_catalogue_events.php',
+                ],
+                permissions: [],
+                events: [],
+                testOwner: 'Catalogue',
             ),
         ]);
 

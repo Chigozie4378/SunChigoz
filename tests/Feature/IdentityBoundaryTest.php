@@ -14,7 +14,7 @@ final class IdentityBoundaryTest extends TestCase
     {
         self::assertInstanceOf(WorkspaceAccess::class, $this->app->make(WorkspaceAccess::class));
         $names = array_map(fn ($module) => $module->name, $this->app->make(ModuleRegistry::class)->ordered());
-        self::assertSame(['Platform', 'Organization', 'Identity'], $names);
+        self::assertSame(['Platform', 'Organization', 'Identity', 'Catalogue'], $names);
         $this->get('https://inv.sunchigoz.test:8443/login')->assertNotFound();
         $this->withHeaders(['X-SSL-Client-Verify' => 'SUCCESS', 'X-SSL-Client-Fingerprint' => str_repeat('a', 64)])
             ->get('https://inv.sunchigoz.test:8443/api/staff')->assertNotFound();

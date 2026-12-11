@@ -6,6 +6,7 @@ declare(strict_types=1);
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use Modules\Catalogue\Application\Catalogue;
 use Modules\Identity\Application\AccessAdministration;
 use Modules\Identity\Application\AccountSecurity;
 use Modules\Identity\Application\BranchAdministration;
@@ -42,10 +43,10 @@ try {
         && $server->account === 'scz_test_app@localhost' && (int) $server->port === 3307
         && $server->ver === '8.4.13.1' && ($tls->Value ?? '') !== '');
     $step = 'empty isolated fixture';
-    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens'] as $table) {
+    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events'] as $table) {
         $fail(! $db->table($table)->exists());
     }
-    $fail($db->table('iam_roles')->count() === 6 && $db->table('iam_permissions')->count() === 9);
+    $fail($db->table('iam_roles')->count() === 6 && $db->table('iam_permissions')->count() === 11);
     $db->beginTransaction();
     try {
         $step = 'atomic initial Director setup';
@@ -236,7 +237,7 @@ try {
         $db->rollBack();
     }
     $step = 'fixture rollback';
-    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens'] as $table) {
+    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events'] as $table) {
         $fail(! $db->table($table)->exists());
     }
     $fail($db->table('iam_initialization')->where('id', 1)->whereNull('completed_at')->exists());
@@ -266,7 +267,7 @@ try {
         $fail($auth->login($credential->sha256, 'fixture@example.invalid', $password, $next, $now + 31) === null);
         $token = $auth->login($credential->sha256, 'FIXTURE.DIRECTOR', $password, $next, $now + 31);
         $fail(is_string($token) && $auth->current($token, $credential->sha256, $now + 31) !== null);
-        $fail($db->table('iam_role_permissions')->count() === 9);
+        $fail($db->table('iam_role_permissions')->count() === 11);
         $fail($db->table('iam_security_events')->where('action', 'initial_director.activated')->count() === 1);
         echo "PASS: one-time Director bootstrap, optional email, username login, enrollment OTP replay denial and restricted grants\n";
         $step = 'staff administration and personal security';
@@ -378,7 +379,7 @@ try {
         $directorMenu = $navigation->build($directorActor, $fp, $at + 31);
         $staffMenu = $navigation->build($staffActor, $fp, $at + 31);
         $fail($directorMenu !== null && $staffMenu !== null);
-        $fail(array_column($directorMenu['links'], 'id') === ['overview', 'staff', 'access', 'branches', 'devices', 'account', 'sessions']);
+        $fail(array_column($directorMenu['links'], 'id') === ['overview', 'catalogue', 'staff', 'access', 'branches', 'devices', 'account', 'sessions']);
         $fail(array_column($staffMenu['links'], 'id') === ['overview', 'account', 'sessions']);
         $fail($navigation->build($directorActor, str_repeat('0', 64), $at + 31) === null);
         $navigationBranch = (int) $auth->device($fp, $at + 31)->branch_id;
@@ -488,12 +489,55 @@ try {
         $fail($access->change($token, $fp, $staffId, 'role', 'cashier', $newOtp($at), $at));
         $fail($db->table('iam_employees')->where('id', $staffId)->where('role_code', 'cashier')->exists());
         echo "PASS: scoped branch membership, Director-only, last branch safeguard, deny preservation, global role scope and session revocation\n";
+        $step = 'central catalogue lifecycle';
+        $catalogue = $app->make(Catalogue::class);
+        $at += 360;
+        $token = $auth->login($fp, 'fixture.director', $newDirectorPassword, $newOtp($at), $at);
+        $fail(is_string($token));
+        $fail($catalogue->listing($token, str_repeat('0', 64), $at) === null);
+        $fail($catalogue->listing($staffToken, $fp, $at) === null);
+        $fail($catalogue->listing($token, $fp, $at) !== null);
+        $at += 31;
+        $fail($catalogue->master($token, $fp, $at, 'category', ['master_code' => 'PANELS', 'name' => 'Panels', 'category_kind' => 'panel'], $newOtp($at)) === '');
+        $at += 31;
+        $fail($catalogue->master($token, $fp, $at, 'brand', ['master_code' => 'TEST', 'name' => 'Fixture brand'], $newOtp($at)) === '');
+        $at += 31;
+        $fail($catalogue->master($token, $fp, $at, 'unit', ['master_code' => 'PCS', 'name' => 'Piece'], $newOtp($at)) === '');
+        $unit = (string) $db->table('cat_units')->value('id');
+        $product = ['sku' => 'PANEL-550', 'name' => 'Fixture panel', 'model' => '550', 'barcode' => '000123', 'brand' => (string) $db->table('cat_brands')->value('id'), 'category' => (string) $db->table('cat_categories')->value('id'), 'base_unit' => $unit, 'purchase_unit' => $unit, 'sale_unit' => $unit, 'purchase_factor' => '1', 'sale_factor' => '1', 'type' => 'stock', 'serial_required' => 'yes', 'warranty_months' => '12', 'attributes' => ['watts' => '550']];
+        $at += 360;
+        $fail($catalogue->product($token, $fp, $at, $product, $newOtp($at)) === '');
+        $first = $db->table('cat_products')->first();
+        $fail($first !== null && $first->sku === 'PANEL-550' && $first->barcode === '000123' && (int) $first->web_published === 0 && $first->purchase_factor === '1.000000');
+        $at += 31;
+        $fail($catalogue->product($token, $fp, $at, array_replace($product, ['barcode' => '000124', 'name' => 'Another panel']), $newOtp($at)) === 'SKU already exists. Every independently stocked variant needs a distinct SKU.');
+        $at += 31;
+        $fail($catalogue->product($token, $fp, $at, array_replace($product, ['sku' => 'PANEL-551', 'barcode' => '000124']), $newOtp($at)) === 'Similar name/model/brand exists. Review the catalogue and provide a reason only if this is a legitimate separate product.');
+        $at += 31;
+        $fail($catalogue->product($token, $fp, $at, array_replace($product, ['sku' => 'PANEL-551', 'barcode' => '000124', 'reason' => 'Reviewed independent variant']), $newOtp($at)) === '');
+        $at += 360;
+        $fail($catalogue->product($token, $fp, $at, array_replace($product, ['name' => 'Updated fixture panel', 'version' => '1']), $newOtp($at), $first->public_id) === '');
+        $at += 31;
+        $fail($catalogue->product($token, $fp, $at, array_replace($product, ['name' => 'Stale edit', 'version' => '1']), $newOtp($at), $first->public_id) !== '');
+        $fail($db->table('cat_products')->where('id', $first->id)->where('name', 'Updated fixture panel')->where('version', 2)->exists());
+        $at += 31;
+        $fail($catalogue->product($token, $fp, $at, array_replace($product, ['sku' => 'PANEL-999', 'name' => 'Unique name']), $newOtp($at)) === 'Barcode already belongs to another product.');
+        $fail($catalogue->product($token, $fp, $at, array_replace($product, ['sku' => 'REPLAY']), $newOtp($at)) === null);
+        $at += 360;
+        $fail($catalogue->product($token, $fp, $at, array_replace($product, ['sku' => 'BAD-UNIT', 'name' => 'Bad unit', 'barcode' => '', 'purchase_factor' => '2']), $newOtp($at)) === 'The same unit must always have the same conversion; base unit factor is one.');
+        $fail($db->table('cat_products')->count() === 2 && $db->table('cat_events')->count() === 6);
+        $db->table('iam_employee_permissions')->insert(['employee_id' => $director->id, 'branch_id' => $mainBranch, 'permission_code' => 'catalogue.read', 'effect' => 'deny']);
+        $fail($catalogue->listing($token, $fp, $at) === null);
+        $db->table('iam_employee_permissions')->where('employee_id', $director->id)->where('permission_code', 'catalogue.read')->delete();
+        $db->table('iam_employee_permissions')->insert(['employee_id' => $director->id, 'branch_id' => $newBranch, 'permission_code' => 'catalogue.manage', 'effect' => 'deny']);
+        $fail($catalogue->product($token, $fp, $at + 31, $product, $newOtp($at + 31)) === null);
+        echo "PASS: central catalogue unique SKU/barcode, reviewed duplicate, versioned edit, audit, certificate and explicit deny checks\n";
 
     } finally {
         $db->rollBack();
     }
     $step = 'activation fixture rollback';
-    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens'] as $table) {
+    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events'] as $table) {
         $fail(! $db->table($table)->exists());
     }
     $fail($db->table('iam_initialization')->where('id', 1)->whereNull('completed_at')->exists());

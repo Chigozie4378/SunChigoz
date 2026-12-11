@@ -12,7 +12,7 @@ final class ManagementIngressTest extends TestCase
 {
     public function test_session_redirect_guard_is_limited_to_protected_read_pages(): void
     {
-        $protected = ['management/workspace', 'management/devices', 'management/staff', 'management/account', 'management/access', 'management/sessions', 'management/branches'];
+        $protected = ['management/workspace', 'management/devices', 'management/staff', 'management/account', 'management/access', 'management/sessions', 'management/branches', 'management/catalogue'];
         $found = [];
         foreach (Route::getRoutes() as $route) {
             if (! in_array(RequireManagementPageSession::class, $route->gatherMiddleware(), true)) {
@@ -28,13 +28,13 @@ final class ManagementIngressTest extends TestCase
 
     public function test_management_routes_fail_closed_without_verified_tls(): void
     {
-        foreach (['device-proof', 'login', 'workspace', 'devices', 'enroll', 'staff', 'staff-activate', 'account', 'access', 'sessions', 'branches', 'recover-director', 'recover-password'] as $route) {
+        foreach (['device-proof', 'login', 'workspace', 'devices', 'enroll', 'staff', 'staff-activate', 'account', 'access', 'sessions', 'branches', 'recover-director', 'recover-password', 'catalogue'] as $route) {
             $this->get('https://inv.sunchigoz.test:8443/management/'.$route)->assertForbidden();
             $this->withHeaders(['X-SSL-Client-Verify' => 'SUCCESS', 'SSL-Client-Verify' => 'SUCCESS', 'SSL-Client-Cert' => 'fake'])
                 ->get('https://inv.sunchigoz.test:8443/management/'.$route)->assertForbidden();
             $this->get('https://sunchigoz.test:8443/management/'.$route)->assertNotFound();
         }
-        foreach (['devices/replace', 'staff', 'staff/1/suspend', 'staff-activate', 'account/prepare-mfa', 'account/password', 'account/mfa', 'account/username', 'access/1/role', 'access/1/workspace', 'sessions/revoke', 'staff/1/recover', 'staff/1/branch', 'branches/create', 'branches/terminal', 'branches/assign', 'branches/invite', 'account/recovery-key', 'recover-director', 'recover-password'] as $route) {
+        foreach (['devices/replace', 'staff', 'staff/1/suspend', 'staff-activate', 'account/prepare-mfa', 'account/password', 'account/mfa', 'account/username', 'access/1/role', 'access/1/workspace', 'sessions/revoke', 'staff/1/recover', 'staff/1/branch', 'branches/create', 'branches/terminal', 'branches/assign', 'branches/invite', 'account/recovery-key', 'recover-director', 'recover-password', 'catalogue/masters/category', 'catalogue/products', 'catalogue/products/0123456789abcdef0123456789abcdef'] as $route) {
             $this->post('https://inv.sunchigoz.test:8443/management/'.$route)->assertForbidden();
         }
         $this->post('https://inv.sunchigoz.test:8443/management/devices/1/approve', ['code' => '123456'])->assertForbidden();

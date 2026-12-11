@@ -28,6 +28,9 @@ final readonly class WorkspaceNavigation
             $grants = DB::table('iam_role_permissions')->where('role_code', 'director')->pluck('permission_code')->all();
             $denies = DB::table('iam_employee_permissions')->where('employee_id', $actor->employee_id)->where('branch_id', $branch)->where('effect', 'deny')->pluck('permission_code')->all();
             $allowed = static fn (string $permission): bool => in_array($permission, $grants, true) && ! in_array($permission, $denies, true);
+            if ($allowed('catalogue.read')) {
+                $links[] = ['id' => 'catalogue', 'label' => 'Product catalogue', 'href' => '/management/catalogue', 'group' => 'Business'];
+            }
             if ($allowed('staff.create')) {
                 $links[] = ['id' => 'staff', 'label' => 'Employees', 'href' => '/management/staff', 'group' => 'Administration'];
             }

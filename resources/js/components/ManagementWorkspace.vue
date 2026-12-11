@@ -285,8 +285,8 @@ function cycleSidebar() {
             <section class="scz-card scz-insight">
               <h2>Business modules</h2>
               <p>
-                Catalogue, inventory, sales and accounting are not enabled yet. Live metrics will appear after
-                those modules are implemented.
+                Product master data is being introduced. Inventory, sales and accounting metrics will appear
+                after their modules are implemented.
               </p>
               <span class="scz-count">Development preview</span>
             </section>

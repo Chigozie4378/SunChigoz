@@ -300,3 +300,24 @@ body { background: var(--scz-bg); color: var(--scz-text); }
 .scz-admin-pagination button:disabled { opacity: .45; cursor: not-allowed; }
 .scz-admin-table .scz-table-scroll { max-height: 65vh; overflow: auto; }
 .scz-admin-table thead th { position: sticky; top: 0; z-index: 1; }
+
+/* SCZ-06 catalogue — reuse the shared theme tokens and operational shell. */
+.scz-cat-kpis { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .8rem; margin: 1rem 0; }
+.scz-cat-kpis article, .scz-cat-main > section, .scz-cat-side > section, .scz-cat-edit { background: var(--ws-surface); border: 1px solid var(--ws-line); border-radius: .6rem; padding: 1rem; min-width: 0; }
+.scz-cat-kpis small { display: block; color: var(--ws-muted); font-size: .8rem; }
+.scz-cat-kpis strong { display: block; font-size: 1.55rem; margin-top: .4rem; }
+.scz-cat-columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(16rem,1fr); gap: 1rem; align-items: start; }
+.scz-cat-main, .scz-cat-side { display: grid; gap: 1rem; min-width: 0; }
+.scz-cat-main .scz-admin-table { margin-top: 1rem; }
+.scz-cat-main .scz-cat-search { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem; margin-top: .7rem; }
+.scz-cat-search label { flex: 1 1 15rem; }
+.scz-cat-page { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin-top: .75rem; color: var(--ws-muted); font-size: .85rem; }
+.scz-cat-message { padding: .8rem; border: 1px solid var(--ws-line); border-radius: .4rem; background: var(--ws-surface); }
+.scz-cat-attributes { padding: .75rem; border: 1px solid var(--ws-line); border-radius: .4rem; }
+.scz-cat-attribute-group { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem; padding: .5rem 0; }
+.scz-cat-side form { grid-template-columns: minmax(0,1fr) !important; }
+.scz-cat-edit form { margin-top: .75rem; }
+.scz-cat-edit:target { outline: 2px solid var(--ws-accent); scroll-margin-top: 5rem; }
+.scz-cat-side ul { padding: .6rem; overflow-wrap: anywhere; font-size: .82rem; }
+@media (max-width: 1150px) { .scz-cat-columns { grid-template-columns: minmax(0,1fr); } .scz-cat-side { grid-template-columns: repeat(auto-fit,minmax(16rem,1fr)); } }
+@media (max-width: 650px) { .scz-cat-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); } .scz-cat-attribute-group { grid-template-columns: minmax(0,1fr); } }
