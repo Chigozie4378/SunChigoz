@@ -36,6 +36,13 @@
         </form>
     @endif
 </section>
+@if ($key === null)
+<section class="mt-5 rounded border p-4">
+    <h2 class="font-semibold">Windows Hello and security keys</h2>
+    <p>Check browser capability for the upcoming WebAuthn integration. This check does not register a passkey or change the current password, authenticator or device requirement.</p>
+    <div data-scz-webauthn-readiness><p>Browser capability checks require the compiled JavaScript.</p></div>
+</section>
+@endif
 @if ($isDirector)
 <form class="mt-5 space-y-3 rounded border p-4" method="post" action="/management/account/recovery-key">@csrf
     <h2 class="font-semibold">Generate offline Director recovery key</h2>

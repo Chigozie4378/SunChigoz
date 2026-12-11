@@ -20,6 +20,13 @@ final class LocalEntryTest extends TestCase
         self::assertTrue(config('session.http_only'));
     }
 
+    public function test_storefront_landing_is_public_and_does_not_offer_live_trading(): void
+    {
+        $this->get('https://sunchigoz.test:8443/')
+            ->assertOk()->assertSee('Energy solutions by category')->assertSee('Ordering is not yet available')
+            ->assertSee('Solar installation')->assertDontSee('Employee management')->assertDontSee('scz.staff_token');
+    }
+
     public function test_unknown_or_insecure_hosts_are_denied(): void
     {
         $this->get('https://unknown.test:8443/up')->assertForbidden();

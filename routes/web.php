@@ -11,7 +11,7 @@ use Modules\Identity\Http\RequireManagementPageSession;
 use Modules\Identity\Http\StaffController;
 
 Route::domain(config('sunchigoz.storefront_host'))->group(function (): void {
-    Route::get('/', fn () => view('foundation', ['entry' => 'Storefront']))->name('storefront.home');
+    Route::get('/', fn () => view('storefront'))->name('storefront.home');
 });
 
 Route::domain(config('sunchigoz.inventory_host'))->group(function (): void {
@@ -24,6 +24,7 @@ Route::domain(config('sunchigoz.inventory_host'))->group(function (): void {
         Route::get('/workspace', [ManagementController::class, 'workspace'])->middleware(RequireManagementPageSession::class);
         Route::get('/enroll', [ManagementController::class, 'enrollmentForm']);
         Route::post('/enroll', [ManagementController::class, 'enroll']);
+        Route::post('/devices/replace', [ManagementController::class, 'replaceDevice']);
         Route::post('/devices/invite', [ManagementController::class, 'invite']);
         Route::get('/devices', [ManagementController::class, 'devices'])->middleware(RequireManagementPageSession::class);
         Route::post('/devices/{id}/{action}', [ManagementController::class, 'deviceAction'])->where('id', '[0-9]+')->where('action', 'approve|revoke');

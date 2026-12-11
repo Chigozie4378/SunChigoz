@@ -195,6 +195,43 @@ try {
         $fail($auth->current($token, $cert, $now + 333) === null);
         echo "PASS: password/TOTP replay protection, one-time invitation, pending request, device-bound session, Director-only approval, explicit deny, revoke and audit\n";
 
+        $step = 'atomic device certificate replacement';
+        $at = $now + 660;
+        $token = $auth->login($cert, $username, $password, $code($at), $at);
+        $fail(is_string($token));
+        $old = $db->table('iam_devices')->insertGetId(['name' => 'Old fixture PC', 'branch_id' => $branchId, 'status' => 'approved']);
+        $new = $db->table('iam_devices')->insertGetId(['name' => 'Replacement fixture PC', 'branch_id' => $branchId, 'status' => 'pending']);
+        $oldFp = bin2hex(random_bytes(32));
+        $newFp = bin2hex(random_bytes(32));
+        $oldCert = $db->table('iam_device_certificates')->insertGetId([
+            'device_id' => $old, 'sha256' => $oldFp, 'serial' => 'old-fixture', 'status' => 'active',
+            'valid_from' => $now, 'expires_at' => $now + 3600,
+        ]);
+        $newCert = $db->table('iam_device_certificates')->insertGetId([
+            'device_id' => $new, 'sha256' => $newFp, 'serial' => 'new-fixture', 'status' => 'pending',
+            'valid_from' => $now, 'expires_at' => $now + 3600,
+        ]);
+        $oldToken = bin2hex(random_bytes(32));
+        $db->table('iam_staff_sessions')->insert([
+            'session_hash' => hash('sha256', $oldToken), 'employee_id' => $employeeId, 'device_id' => $old,
+            'certificate_id' => $oldCert, 'authorization_version' => 1, 'authenticated_at' => $at,
+            'mfa_verified_at' => $at, 'last_seen_at' => $at,
+        ]);
+        $fail($auth->current($oldToken, $oldFp, $at) !== null && $auth->device($newFp, $at) === null);
+        $fail(! $admin->replace($token, $cert, $deviceId, $new, $code($at + 31), $at + 31));
+        $db->table('iam_employee_permissions')->insert(['employee_id' => $employeeId, 'branch_id' => $branchId, 'permission_code' => 'devices.revoke', 'effect' => 'deny']);
+        $fail(! $admin->replace($token, $cert, $old, $new, $code($at + 31), $at + 31));
+        $db->table('iam_employee_permissions')->where('employee_id', $employeeId)->where('permission_code', 'devices.revoke')->delete();
+        $db->table('iam_device_certificates')->where('id', $newCert)->update(['expires_at' => $at]);
+        $fail(! $admin->replace($token, $cert, $old, $new, $code($at + 31), $at + 31));
+        $db->table('iam_device_certificates')->where('id', $newCert)->update(['expires_at' => $now + 3600]);
+        $fail($admin->replace($token, $cert, $old, $new, $code($at + 31), $at + 31));
+        $fail($auth->current($oldToken, $oldFp, $at + 31) === null && $auth->device($newFp, $at + 31) !== null);
+        $fail($db->table('iam_staff_sessions')->where('device_id', $old)->whereNotNull('revoked_at')->count() === 1);
+        $fail(! $admin->replace($token, $cert, $old, $new, $code($at + 62), $at + 62));
+        $fail($db->table('iam_security_events')->where('action', 'device.replace:'.$old.':'.$new)->count() === 1);
+        echo "PASS: device replacement, current-device safeguard, explicit deny, expired replacement denial, old-session revocation and replay denial\n";
+
     } finally {
         $db->rollBack();
     }

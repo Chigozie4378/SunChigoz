@@ -71,3 +71,41 @@ export function filterAdminRows(host: HTMLElement, query: string): number {
   }
   return visible;
 }
+
+export type AdminTableView = {
+  query: string;
+  sort: 'original' | 'name-asc' | 'name-desc';
+  page: number;
+  size: number;
+};
+
+export function createAdminTableView(host: HTMLElement) {
+  const rows = Array.from(host.querySelectorAll<HTMLTableRowElement>('tbody tr[data-scz-row]'));
+  const body = rows[0]?.parentElement;
+  return (view: AdminTableView) => {
+    const term = view.query.trim().toLowerCase();
+    const size = [10, 25, 50].includes(view.size) ? view.size : 10;
+    const sorted = [...rows];
+    if (view.sort !== 'original') {
+      const direction = view.sort === 'name-desc' ? -1 : 1;
+      sorted.sort(
+        (a, b) =>
+          direction *
+          (a.cells[0]?.textContent ?? '').localeCompare(b.cells[0]?.textContent ?? '', undefined, {
+            sensitivity: 'base',
+          }),
+      );
+    }
+    const matching = sorted.filter((row) => (row.dataset.sczRow ?? '').toLowerCase().includes(term));
+    const pages = Math.max(1, Math.ceil(matching.length / size));
+    const page = Math.max(1, Math.min(pages, Math.floor(view.page) || 1));
+    const start = (page - 1) * size;
+    const visible = new Set(matching.slice(start, start + size));
+    for (const row of sorted) {
+      row.hidden = !visible.has(row);
+      // Move only existing authorized DOM nodes. Do not reconstruct forms or credentials.
+      if (body && row.parentElement === body) body.append(row);
+    }
+    return { count: matching.length, pages, page };
+  };
+}

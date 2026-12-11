@@ -120,6 +120,21 @@ final readonly class ManagementController
         return redirect('/management/devices');
     }
 
+    public function replaceDevice(Request $request): RedirectResponse
+    {
+        $fp = $this->fingerprint($request);
+        $old = $request->input('old_device');
+        $new = $request->input('new_device');
+        $code = $request->input('code');
+        abort_unless(is_string($old) && ctype_digit($old) && strlen($old) <= 18
+            && is_string($new) && ctype_digit($new) && strlen($new) <= 18
+            && is_string($code) && preg_match('/^[0-9]{6}$/D', $code)
+            && $request->input('confirmed') === 'yes', 403);
+        abort_unless($this->devices->replace($this->token($request), $fp, (int) $old, (int) $new, $code, time()), 403);
+
+        return redirect('/management/devices');
+    }
+
     public function invite(Request $request): Response
     {
         $fp = $this->fingerprint($request);

@@ -2,8 +2,10 @@ import { createApp } from 'vue';
 import FoundationStatus from './components/FoundationStatus.vue';
 import { parseEntry } from './entry';
 import ManagementWorkspace from './components/ManagementWorkspace.vue';
+import StorefrontTheme from './components/StorefrontTheme.vue';
+import WebAuthnReadiness from './components/WebAuthnReadiness.vue';
 import AdminTableFilter from './components/AdminTableFilter.vue';
-import { filterAdminRows, readPages } from './workspace';
+import { createAdminTableView, readPages } from './workspace';
 
 export function mountManagementWorkspace(workspace: HTMLElement) {
   const csrf = workspace.querySelector<HTMLInputElement>('input[name="_token"]')?.value;
@@ -33,8 +35,7 @@ export function mountManagementWorkspace(workspace: HTMLElement) {
       if (filterHost && table) {
         filterApp = createApp(AdminTableFilter, {
           label: 'Search employees',
-          count: filterAdminRows(table, ''),
-          applyFilter: (query: string) => filterAdminRows(table, query),
+          applyView: createAdminTableView(table),
         });
         filterApp.mount(filterHost);
       }
@@ -62,3 +63,9 @@ if (target) {
 
 const workspace = document.querySelector<HTMLElement>('#scz-workspace');
 if (workspace) mountManagementWorkspace(workspace);
+
+const storefrontTheme = document.querySelector<HTMLElement>('#scz-storefront-theme');
+if (storefrontTheme) createApp(StorefrontTheme).mount(storefrontTheme);
+
+const webAuthnReadiness = document.querySelector<HTMLElement>('[data-scz-webauthn-readiness]');
+if (webAuthnReadiness) createApp(WebAuthnReadiness).mount(webAuthnReadiness);

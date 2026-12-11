@@ -68,3 +68,5 @@ Operator reported all Batch 3A local gates passed and pushed commit 18385ea. New
 - SCZ-05A workspace design candidate authorized for overlapping local development. Six approved themes (DEC-227), Vue navigation and current-workspace summaries; SCZ-03/04 and R0 remain open. See architecture/SCZ-05A_WORKSPACE.md.
 
 - SCZ-05B/C and SCZ-03/04 combined candidate: shared management shell, staff row filter, Director lost-password recovery and multi-branch membership. Local gates, hosted CI and browser acceptance pending; WebAuthn, certificate lifecycle and full emergency/multi-PC acceptance remain open. See architecture/SCZ-05BC_MANAGEMENT_AND_SECURITY.md.
+
+- SCZ-05C/D + device lifecycle continuation candidate: operator reports SCZ-05BC and Laravel 13.46.0 security update succeeded. Public six-theme landing, employee table controls, certificate expiry and atomic replacement of another PC, external offline issuance tooling and WebAuthn compatibility preflight. See architecture/SCZ-05CD_DEVICE_SECURITY.md. No R0 or SCZ-03/04/05 formal closure.
