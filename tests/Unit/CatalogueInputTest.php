@@ -19,6 +19,22 @@ final class CatalogueInputTest extends TestCase
         self::assertSame(CatalogueInput::duplicateKey(' Solar  Panel ', ' X ', 1), CatalogueInput::duplicateKey('solar panel', 'x', 1));
     }
 
+    public function test_automatic_code_and_quick_row_input(): void
+    {
+        self::assertNull(CatalogueInput::optionalCode(null, 64));
+        self::assertNull(CatalogueInput::optionalCode('', 64));
+        self::assertSame('MY-SKU', CatalogueInput::optionalCode('my-sku', 64));
+        self::assertSame('SOLAR-PANELS', CatalogueInput::masterCode('Solar Panels', 'CATEGORY'));
+        self::assertSame('BRAND', CatalogueInput::masterCode('!!!', 'BRAND'));
+        self::assertSame(32, strlen(CatalogueInput::masterCode(str_repeat('X', 50), 'CATEGORY')));
+        $rows = CatalogueInput::quickRows([['name' => 'Panel', 'serial_required' => 'yes'], []]);
+        self::assertSame('Panel', $rows[0]['name']);
+        self::assertSame('yes', $rows[0]['serial_required']);
+        self::assertSame('', $rows[1]['name']);
+        $this->expectException(InvalidArgumentException::class);
+        CatalogueInput::quickRows([['name' => ['bad']]]);
+    }
+
     public function test_invalid_factors_and_attributes_are_rejected(): void
     {
         foreach (['0', '-1', '1e3', '0.0000001', '1.5'] as $value) {

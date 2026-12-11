@@ -15,6 +15,6 @@ interface CatalogueAccess
 
     public function fingerprint(Request $request): ?string;
 
-    /** Call inside the caller's transaction; writes require fresh MFA. */
-    public function authorize(string $token, string $fingerprint, int $now, bool $write = false, string $code = ''): ?stdClass;
+    /** Call inside the caller's transaction; requires a live device-bound MFA-authenticated session. */
+    public function authorize(string $token, string $fingerprint, int $now, bool $write = false): ?stdClass;
 }

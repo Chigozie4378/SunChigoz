@@ -42,10 +42,10 @@ final readonly class Catalogue
     }
 
     /** @param array<string, mixed> $data */
-    public function master(string $token, string $fp, int $now, string $kind, array $data, string $code): ?string
+    public function master(string $token, string $fp, int $now, string $kind, array $data): ?string
     {
-        return DB::transaction(function () use ($token, $fp, $now, $kind, $data, $code): ?string {
-            $actor = $this->access->authorize($token, $fp, $now, true, $code);
+        return DB::transaction(function () use ($token, $fp, $now, $kind, $data): ?string {
+            $actor = $this->access->authorize($token, $fp, $now, true);
             if ($actor === null) {
                 return null;
             }
@@ -54,7 +54,19 @@ final readonly class Catalogue
                     'category' => 'cat_categories', 'brand' => 'cat_brands', 'unit' => 'cat_units',
                     default => throw new InvalidArgumentException('Invalid master data type.'),
                 };
-                $row = ['code' => CatalogueInput::code($data['master_code'] ?? null, 32), 'name' => CatalogueInput::text($data['name'] ?? null, 120)];
+                $name = CatalogueInput::text($data['name'] ?? null, 120) ?? '';
+                $code = CatalogueInput::optionalCode($data['master_code'] ?? null, 32);
+                if ($code === null) {
+                    $stem = CatalogueInput::masterCode($name, strtoupper($kind));
+                    $code = $stem;
+                    for ($i = 2; DB::table($table)->where('code', $code)->exists(); $i++) {
+                        if ($i > 1000) {
+                            return 'Automatic code unavailable; enter a unique code.';
+                        }
+                        $code = substr($stem, 0, 26).'-'.$i;
+                    }
+                }
+                $row = ['code' => $code, 'name' => $name];
                 if ($kind === 'category') {
                     $type = $data['category_kind'] ?? null;
                     if (! is_string($type) || ! array_key_exists($type, CatalogueInput::ATTRIBUTES)) {
@@ -76,10 +88,10 @@ final readonly class Catalogue
     }
 
     /** @param array<string, mixed> $data */
-    public function product(string $token, string $fp, int $now, array $data, string $code, ?string $publicId = null): ?string
+    public function product(string $token, string $fp, int $now, array $data, ?string $publicId = null): ?string
     {
-        return DB::transaction(function () use ($token, $fp, $now, $data, $code, $publicId): ?string {
-            $actor = $this->access->authorize($token, $fp, $now, true, $code);
+        return DB::transaction(function () use ($token, $fp, $now, $data, $publicId): ?string {
+            $actor = $this->access->authorize($token, $fp, $now, true);
             if ($actor === null) {
                 return null;
             }
@@ -119,7 +131,21 @@ final readonly class Catalogue
                 }
                 $row = ['name' => $name, 'model' => $model, 'barcode' => $barcode, 'brand_id' => $brand, 'category_id' => $category, 'attributes' => json_encode($attrs, JSON_THROW_ON_ERROR), 'identity_key' => $key];
                 if ($old === null) {
-                    $sku = CatalogueInput::code($data['sku'] ?? null, 64);
+                    $sku = CatalogueInput::optionalCode($data['sku'] ?? null, 64);
+                    if ($sku === null) {
+                        // Identity lock serializes catalogue writes; the unique index is the final guard.
+                        $next = (int) DB::table('cat_products')->max('id') + 1;
+                        for ($i = 0; $i < 1000; $i++) {
+                            $candidate = sprintf('SCZ-%08d', $next + $i);
+                            if (! DB::table('cat_products')->where('sku', $candidate)->exists()) {
+                                $sku = $candidate;
+                                break;
+                            }
+                        }
+                        if ($sku === null) {
+                            return 'Automatic SKU unavailable; enter a unique SKU.';
+                        }
+                    }
                     if (DB::table('cat_products')->where('sku', $sku)->exists()) {
                         return 'SKU already exists. Every independently stocked variant needs a distinct SKU.';
                     }
@@ -134,19 +160,21 @@ final readonly class Catalogue
                         return 'Serial-controlled items must be whole stock units; services cannot track physical serials or batches.';
                     }
                     $base = CatalogueInput::id($data['base_unit'] ?? null);
-                    $purchase = CatalogueInput::id($data['purchase_unit'] ?? null);
-                    $sale = CatalogueInput::id($data['sale_unit'] ?? null);
+                    $purchaseValue = $data['purchase_unit'] ?? '';
+                    $saleValue = $data['sale_unit'] ?? '';
+                    $purchase = $purchaseValue === '' ? $base : CatalogueInput::id($purchaseValue);
+                    $sale = $saleValue === '' ? $base : CatalogueInput::id($saleValue);
                     foreach ([$base, $purchase, $sale] as $unit) {
                         if (! DB::table('cat_units')->where('id', $unit)->exists()) {
                             return 'Selected unit does not exist.';
                         }
                     }
-                    $pf = CatalogueInput::factor($data['purchase_factor'] ?? null, ! $divisible);
-                    $sf = CatalogueInput::factor($data['sale_factor'] ?? null, ! $divisible);
+                    $pf = CatalogueInput::factor($data['purchase_factor'] ?? '1', ! $divisible);
+                    $sf = CatalogueInput::factor($data['sale_factor'] ?? '1', ! $divisible);
                     if (($base === $purchase && $pf !== '1.000000') || ($base === $sale && $sf !== '1.000000') || ($purchase === $sale && $pf !== $sf)) {
                         return 'The same unit must always have the same conversion; base unit factor is one.';
                     }
-                    $warranty = $data['warranty_months'] ?? null;
+                    $warranty = $data['warranty_months'] ?? '0';
                     if (! is_string($warranty) || ! preg_match('/^(0|[1-9][0-9]{0,2})$/D', $warranty) || (int) $warranty > 600) {
                         return 'Warranty must be 0–600 months.';
                     }
@@ -154,6 +182,13 @@ final readonly class Catalogue
                     $id = DB::table('cat_products')->insertGetId($row);
                     $this->audit($actor, 'product', $id, 'create', null, $row, $reason, $now);
                 } else {
+                    if (array_key_exists('warranty_months', $data)) {
+                        $warranty = $data['warranty_months'];
+                        if (! is_string($warranty) || ! preg_match('/^(0|[1-9][0-9]{0,2})$/D', $warranty) || (int) $warranty > 600) {
+                            return 'Warranty must be 0–600 months.';
+                        }
+                        $row['warranty_months'] = (int) $warranty;
+                    }
                     $row['version'] = (int) $old->version + 1;
                     DB::table('cat_products')->where('id', $old->id)->update($row);
                     $this->audit($actor, 'product', (int) $old->id, 'update', (array) $old, array_replace((array) $old, $row), $reason, $now);
@@ -164,6 +199,47 @@ final readonly class Catalogue
                 return $e->getMessage();
             }
         }, 3);
+    }
+
+    public function quickProducts(string $token, string $fp, int $now, mixed $rows): ?string
+    {
+        // Own only this transaction/savepoint, preserving any caller transaction.
+        $connection = DB::connection();
+        $level = $connection->transactionLevel();
+        $connection->beginTransaction();
+        try {
+            if ($this->access->authorize($token, $fp, $now, true) === null) {
+                $connection->commit();
+
+                return null;
+            }
+            try {
+                $validatedRows = CatalogueInput::quickRows($rows);
+            } catch (InvalidArgumentException $e) {
+                return $e->getMessage();
+            }
+            $saved = 0;
+            foreach ($validatedRows as $index => $fields) {
+                if (array_filter($fields, static fn (string $value): bool => $value !== '') === []) {
+                    continue;
+                }
+                $result = $this->product($token, $fp, $now, $fields + ['type' => 'stock']);
+                if ($result === null) {
+                    throw new \LogicException('Catalogue authorization changed inside transaction.');
+                }
+                if ($result !== '') {
+                    return 'Row '.($index + 1).': '.$result.' No rows saved.';
+                }
+                $saved++;
+            }
+            $connection->commit();
+
+            return $saved === 0 ? 'Enter at least one product row.' : '';
+        } finally {
+            if ($connection->transactionLevel() > $level) {
+                $connection->rollBack($level);
+            }
+        }
     }
 
     /** @param array<string, mixed>|null $before @param array<string, mixed> $after */

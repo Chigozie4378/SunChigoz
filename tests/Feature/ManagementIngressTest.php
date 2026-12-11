@@ -34,9 +34,13 @@ final class ManagementIngressTest extends TestCase
                 ->get('https://inv.sunchigoz.test:8443/management/'.$route)->assertForbidden();
             $this->get('https://sunchigoz.test:8443/management/'.$route)->assertNotFound();
         }
-        foreach (['devices/replace', 'staff', 'staff/1/suspend', 'staff-activate', 'account/prepare-mfa', 'account/password', 'account/mfa', 'account/username', 'access/1/role', 'access/1/workspace', 'sessions/revoke', 'staff/1/recover', 'staff/1/branch', 'branches/create', 'branches/terminal', 'branches/assign', 'branches/invite', 'account/recovery-key', 'recover-director', 'recover-password', 'catalogue/masters/category', 'catalogue/products', 'catalogue/products/0123456789abcdef0123456789abcdef'] as $route) {
+        foreach (['devices/replace', 'staff', 'staff/1/suspend', 'staff-activate', 'account/prepare-mfa', 'account/password', 'account/mfa', 'account/username', 'access/1/role', 'access/1/workspace', 'sessions/revoke', 'staff/1/recover', 'staff/1/branch', 'branches/create', 'branches/terminal', 'branches/assign', 'branches/invite', 'account/recovery-key', 'recover-director', 'recover-password', 'catalogue/masters/category', 'catalogue/quick-products', 'catalogue/products', 'catalogue/products/0123456789abcdef0123456789abcdef'] as $route) {
             $this->post('https://inv.sunchigoz.test:8443/management/'.$route)->assertForbidden();
         }
+        $quick = 'https://inv.sunchigoz.test:8443/management/catalogue/quick-products';
+        $this->post($quick, ['rows' => 'invalid'])->assertForbidden();
+        $this->withHeaders(['X-SSL-Client-Verify' => 'SUCCESS', 'SSL-Client-Verify' => 'SUCCESS', 'SSL-Client-Cert' => 'fake'])
+            ->post($quick, ['rows' => [['name' => 'Fixture']]])->assertForbidden();
         $this->post('https://inv.sunchigoz.test:8443/management/devices/1/approve', ['code' => '123456'])->assertForbidden();
         $this->post('https://inv.sunchigoz.test:8443/management/login', ['username' => 'fixture.director', 'password' => 'not-a-secret', 'code' => '123456'])->assertForbidden();
     }

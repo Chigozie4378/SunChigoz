@@ -7,6 +7,7 @@ namespace Modules\Catalogue\Http;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use InvalidArgumentException;
 use Modules\Catalogue\Application\Catalogue;
 use Modules\Catalogue\Domain\CatalogueInput;
 use Modules\Identity\PublicApi\CatalogueAccess;
@@ -32,13 +33,6 @@ final readonly class CatalogueController
         return $fp;
     }
 
-    private function code(Request $request): string
-    {
-        $code = $request->input('code');
-
-        return is_string($code) && strlen($code) === 6 ? $code : '';
-    }
-
     public function index(Request $request): Response
     {
         $fp = $this->fingerprint($request);
@@ -55,16 +49,33 @@ final readonly class CatalogueController
 
     public function master(Request $request, string $kind): RedirectResponse
     {
-        $result = $this->catalogue->master($this->token($request), $this->fingerprint($request), time(), $kind, $request->only(['master_code', 'name', 'category_kind']), $this->code($request));
+        $result = $this->catalogue->master($this->token($request), $this->fingerprint($request), time(), $kind, $request->only(['master_code', 'name', 'category_kind']));
 
         return $this->result($result);
     }
 
     public function product(Request $request, ?string $id = null): RedirectResponse
     {
-        $result = $this->catalogue->product($this->token($request), $this->fingerprint($request), time(), $request->only(['name', 'model', 'barcode', 'brand', 'category', 'attributes', 'reason', 'sku', 'type', 'divisible', 'serial_required', 'batch_tracking', 'base_unit', 'purchase_unit', 'sale_unit', 'purchase_factor', 'sale_factor', 'warranty_months', 'version']), $this->code($request), $id);
+        $result = $this->catalogue->product($this->token($request), $this->fingerprint($request), time(), $request->only(['name', 'model', 'barcode', 'brand', 'category', 'attributes', 'reason', 'sku', 'type', 'divisible', 'serial_required', 'batch_tracking', 'base_unit', 'purchase_unit', 'sale_unit', 'purchase_factor', 'sale_factor', 'warranty_months', 'version']), $id);
 
         return $this->result($result);
+    }
+
+    public function quickProducts(Request $request): RedirectResponse
+    {
+        $fp = $this->fingerprint($request);
+        $rows = $request->input('rows');
+        $result = $this->catalogue->quickProducts($this->token($request), $fp, time(), $rows);
+        $response = $this->result($result);
+        if ($result !== '') {
+            try {
+                $response->withInput(['rows' => CatalogueInput::quickRows($rows)]);
+            } catch (InvalidArgumentException) {
+                // Invalid request shapes are not flashed back to the session.
+            }
+        }
+
+        return $response;
     }
 
     private function result(?string $result): RedirectResponse

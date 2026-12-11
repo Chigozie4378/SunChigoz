@@ -19,7 +19,7 @@ final readonly class DatabaseCatalogueAccess implements CatalogueAccess
         return VerifiedDevice::fingerprint($request);
     }
 
-    public function authorize(string $token, string $fingerprint, int $now, bool $write = false, string $code = ''): ?stdClass
+    public function authorize(string $token, string $fingerprint, int $now, bool $write = false): ?stdClass
     {
         $this->auth->lock();
         $actor = $this->auth->current($token, $fingerprint, $now);
@@ -37,11 +37,6 @@ final readonly class DatabaseCatalogueAccess implements CatalogueAccess
             if (! DB::table('iam_role_permissions')->where('role_code', 'director')->where('permission_code', $permission)->exists() || $denies->exists()) {
                 return null;
             }
-        }
-        if ($write && (! $this->auth->attempt('device:'.$actor->device_id, $now)
-            || ! $this->auth->attempt('employee:'.$actor->employee_id, $now)
-            || ! $this->auth->consumeTotp((int) $actor->employee_id, $code, $now))) {
-            return null;
         }
         DB::table('iam_staff_sessions')->where('session_hash', $actor->session_hash)->whereNull('revoked_at')->update(['last_seen_at' => $now]);
         $actor->branch_id = $branch;

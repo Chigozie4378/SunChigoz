@@ -72,3 +72,5 @@ Operator reported all Batch 3A local gates passed and pushed commit 18385ea. New
 - SCZ-05C/D + device lifecycle continuation candidate: operator reports SCZ-05BC and Laravel 13.46.0 security update succeeded. Public six-theme landing, employee table controls, certificate expiry and atomic replacement of another PC, external offline issuance tooling and WebAuthn compatibility preflight. See architecture/SCZ-05CD_DEVICE_SECURITY.md. No R0 or SCZ-03/04/05 formal closure.
 
 - SCZ-06A candidate: central catalogue and master-data foundation; local/CI/browser acceptance pending. SCZ-03/04, SCZ-05 and R0 remain open.
+
+- SCZ-06B candidate: optional automatic codes/SKUs, ordinary catalogue writes using existing MFA session, quick-entry grid and purchase integration requirement. See architecture/SCZ-06B_QUICK_CATALOGUE.md. Local tests/CI/browser acceptance pending; no R0 closure.

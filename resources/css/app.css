@@ -321,3 +321,10 @@ body { background: var(--scz-bg); color: var(--scz-text); }
 .scz-cat-side ul { padding: .6rem; overflow-wrap: anywhere; font-size: .82rem; }
 @media (max-width: 1150px) { .scz-cat-columns { grid-template-columns: minmax(0,1fr); } .scz-cat-side { grid-template-columns: repeat(auto-fit,minmax(16rem,1fr)); } }
 @media (max-width: 650px) { .scz-cat-kpis { grid-template-columns: repeat(2,minmax(0,1fr)); } .scz-cat-attribute-group { grid-template-columns: minmax(0,1fr); } }
+
+.scz-cat-quick .scz-table-scroll { overflow-x: auto; width: 100%; }
+.scz-cat-quick table { width: 100%; min-width: 68rem; border-collapse: collapse; }
+.scz-cat-quick th, .scz-cat-quick td { padding: .35rem; text-align: left; border-bottom: 1px solid var(--ws-line); }
+.scz-cat-quick th { background: var(--ws-surface); color: var(--ws-text); font-size: .8rem; }
+.scz-cat-quick td :is(input:not([type="checkbox"]), select) { width: 100%; min-width: 7rem; }
+.scz-cat-quick td:nth-child(2) input { min-width: 12rem; }

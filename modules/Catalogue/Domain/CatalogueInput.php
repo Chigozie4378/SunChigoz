@@ -42,6 +42,48 @@ final class CatalogueInput
         return strtoupper($value);
     }
 
+    public static function optionalCode(mixed $value, int $max): ?string
+    {
+        return $value === null || $value === '' ? null : self::code($value, $max);
+    }
+
+    public static function masterCode(string $name, string $fallback): string
+    {
+        $slug = trim(preg_replace('/[^A-Z0-9]+/', '-', strtoupper($name)) ?? '', '-');
+
+        return $slug === '' ? $fallback : rtrim(substr($slug, 0, 32), '-');
+    }
+
+    /** @return list<array<string, string>> */
+    public static function quickRows(mixed $rows): array
+    {
+        if (! is_array($rows) || ! array_is_list($rows) || count($rows) > 10) {
+            throw new InvalidArgumentException('Enter at most 10 product rows.');
+        }
+        $result = [];
+        foreach ($rows as $index => $row) {
+            if (! is_array($row)) {
+                throw new InvalidArgumentException('Invalid row '.($index + 1).'.');
+            }
+            $fields = [];
+            foreach (['name', 'model', 'sku', 'barcode', 'category', 'brand', 'base_unit', 'divisible', 'serial_required', 'batch_tracking'] as $field) {
+                $value = $row[$field] ?? '';
+                if (! is_string($value) || strlen($value) > 640 || preg_match('//u', $value) !== 1) {
+                    throw new InvalidArgumentException('Invalid field in row '.($index + 1).'.');
+                }
+                $fields[$field] = $value;
+            }
+            foreach (['divisible', 'serial_required', 'batch_tracking'] as $flag) {
+                if (! in_array($fields[$flag], ['', 'yes'], true)) {
+                    throw new InvalidArgumentException('Invalid tracking policy in row '.($index + 1).'.');
+                }
+            }
+            $result[] = $fields;
+        }
+
+        return $result;
+    }
+
     public static function id(mixed $value): int
     {
         if (! is_string($value) || ! preg_match('/^[1-9][0-9]{0,17}$/D', $value)) {

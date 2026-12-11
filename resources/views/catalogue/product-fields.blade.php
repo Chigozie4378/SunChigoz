@@ -17,4 +17,3 @@
 @endforeach
 </details>
 <label class="block">Reviewed duplicate reason (only if similar product is legitimate) <input name="reason" maxlength="240"></label>
-<label class="block">Fresh authenticator code <input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required></label>
