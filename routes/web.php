@@ -51,7 +51,9 @@ Route::domain(config('sunchigoz.inventory_host'))->group(function (): void {
         Route::get('/recover-password', [RecoveryController::class, 'passwordForm']);
         Route::post('/recover-password', [RecoveryController::class, 'passwordRecover']);
         Route::get('/catalogue', [CatalogueController::class, 'index'])->middleware(RequireManagementPageSession::class);
-        Route::post('/catalogue/masters/{kind}', [CatalogueController::class, 'master'])->where('kind', 'category|brand|unit');
+        Route::post('/catalogue/masters/{kind}', [CatalogueController::class, 'master'])->where('kind', 'category|brand|unit|family');
+        Route::post('/catalogue/standard-units', [CatalogueController::class, 'standardUnits']);
+        Route::post('/catalogue/import-products', [CatalogueController::class, 'importProducts']);
         Route::post('/catalogue/quick-products', [CatalogueController::class, 'quickProducts']);
         Route::post('/catalogue/products', [CatalogueController::class, 'product']);
         Route::post('/catalogue/products/{id}', [CatalogueController::class, 'product'])->where('id', '[a-f0-9]{32}');

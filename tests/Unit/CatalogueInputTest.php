@@ -35,6 +35,20 @@ final class CatalogueInputTest extends TestCase
         CatalogueInput::quickRows([['name' => ['bad']]]);
     }
 
+    public function test_csv_preserves_barcodes_and_quoted_names(): void
+    {
+        $csv = implode(',', CatalogueInput::CSV_HEADER)."\r\n\"Panel, mono\",550,PANELS,,PCS,,000123,,yes,";
+        $rows = CatalogueInput::csvRows($csv);
+        self::assertSame('Panel, mono', $rows[0]['name']);
+        self::assertSame('000123', $rows[0]['barcode']);
+        self::assertSame('yes', $rows[0]['serial_required']);
+        self::assertSame('panel-550', CatalogueInput::slug('panel-550'));
+        self::assertNull(CatalogueInput::slug(''));
+        self::assertSame("First line\nSecond line", CatalogueInput::description("First line\nSecond line"));
+        $this->expectException(InvalidArgumentException::class);
+        CatalogueInput::csvRows($csv."\nInvalid row");
+    }
+
     public function test_invalid_factors_and_attributes_are_rejected(): void
     {
         foreach (['0', '-1', '1e3', '0.0000001', '1.5'] as $value) {

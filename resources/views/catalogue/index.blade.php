@@ -10,16 +10,17 @@
     <article><small>Service identities</small><strong>{{ $serviceCount }}</strong></article>
     <article><small>Categories</small><strong>{{ count($categories) }}</strong></article>
 </div>
+<nav class="scz-cat-actions" aria-label="Catalogue actions"><a href="#add-product">Add product</a><a href="#quick-entry">Quick entry</a><a href="#csv-import">Import CSV</a><a href="#master-data">Master data</a></nav>
 <div class="scz-cat-columns">
 <div class="scz-cat-main">
 <section class="rounded border p-4">
     <h2>Catalogue records</h2>
     <form class="scz-cat-search" method="get" action="/management/catalogue">
-        <label>Search by name, SKU, model or barcode <input name="q" maxlength="100" value="{{ $search }}"></label><button>Search</button><a href="/management/catalogue">Clear</a>
+        <label>Search by name, SKU, model, barcode or family <input name="q" maxlength="100" value="{{ $search }}"></label><button>Search</button><a href="/management/catalogue">Clear</a>
     </form>
     <div class="scz-admin-table"><div class="scz-table-scroll"><table><thead><tr><th scope="col">Product</th><th scope="col">SKU</th><th scope="col">Brand / category</th><th scope="col">Unit / type</th><th scope="col">Web</th><th scope="col">Actions</th></tr></thead><tbody>
     @forelse ($products as $product)
-    <tr><td><strong>{{ $product->name }}</strong><br><small>{{ $product->model ?? '—' }}</small></td><td>{{ $product->sku }}<br><small>{{ $product->barcode ?? 'No barcode' }}</small></td><td>{{ $product->brand_name ?? 'Unbranded' }}<br><small>{{ $product->category_name }}</small></td><td>{{ $product->unit_code }}<br><small>{{ ucfirst($product->type) }}</small></td><td>{{ $product->web_published ? 'Published' : 'Unpublished' }}</td><td><a href="#edit-{{ $product->public_id }}">Edit</a></td></tr>
+    <tr><td><strong>{{ $product->name }}</strong><br><small>{{ $product->model ?? '—' }}</small>@if ($product->family_name)<br><small>Family: {{ $product->family_name }}</small>@endif</td><td>{{ $product->sku }}<br><small>{{ $product->barcode ?? 'No barcode' }}</small></td><td>{{ $product->brand_name ?? 'Unbranded' }}<br><small>{{ $product->category_name }}</small></td><td>{{ $product->unit_code }}<br><small>{{ ucfirst($product->type) }}</small></td><td>{{ $product->web_published ? 'Published' : 'Unpublished' }}</td><td><a href="#edit-{{ $product->public_id }}">Edit</a></td></tr>
     @empty <tr><td colspan="6">No matching products. Create categories and units, then add a product.</td></tr> @endforelse
     </tbody></table></div></div>
     <div class="scz-cat-page"><span>{{ $products->total() }} matching records · Page {{ $products->currentPage() }} of {{ $products->lastPage() }}</span>
@@ -27,9 +28,9 @@
         @if ($products->nextPageUrl())<a href="{{ $products->nextPageUrl() }}">Next</a>@endif
     </div>
 </section>
-<section class="rounded border p-4"><h2>Add product or service</h2>
+<section id="add-product" class="rounded border p-4"><h2>Add product or service</h2>
     <p>Enter basic product details first. Leave SKU blank for automatic numbering. Unit and tracking policies are fixed after creation in this slice; stock and price entry are not enabled.</p>
-    @if (count($categories) === 0 || count($units) === 0)<p>Create at least one category and unit first.</p>@else
+    @if (count($categories) === 0 || count($units) === 0)<p class="scz-cat-message">Before saving, <a href="#master-category">add a category</a> and <a href="#master-unit">add a unit</a> (or install standard units).</p>@endif
     <form method="post" action="/management/catalogue/products" class="scz-cat-form">@csrf
         @include('catalogue.product-fields', ['item' => null])
         <label class="block">SKU (optional) <input name="sku" maxlength="64" placeholder="Automatically generated"></label>
@@ -43,11 +44,10 @@
         <label class="block"><input type="checkbox" name="divisible" value="yes"> Allow fractional base quantities</label>
         <label class="block"><input type="checkbox" name="serial_required" value="yes"> Serial number required</label>
         <label class="block"><input type="checkbox" name="batch_tracking" value="yes"> Batch/lot tracking</label>
-        <button>Create product</button>
-    </form>@endif
+        <button @disabled(count($categories) === 0 || count($units) === 0)>Create product</button>
+    </form>
 </section>
-@if (count($categories) > 0 && count($units) > 0)
-<section class="rounded border p-4">
+<section id="quick-entry" class="rounded border p-4">
     <h2>Quick product entry</h2>
     <p>Enter several ordinary stock products at once. Empty rows are ignored; if any row is invalid, none of the rows are saved. Units default to the base unit and conversion 1. Select tracking policies if required; use the full form for services or special unit conversions.</p>
     <form method="post" action="/management/catalogue/quick-products" class="scz-cat-quick">@csrf
@@ -67,10 +67,25 @@
         </tr>
         @endfor
         </tbody></table></div>
-        <button>Save product rows</button>
+        <button @disabled(count($categories) === 0 || count($units) === 0)>Save product rows</button>
     </form>
 </section>
-@endif
+<section id="csv-import" class="rounded border p-4">
+    <h2>Import products from CSV</h2>
+    @if (session()->has('catalogue_message'))<p role="status">{{ session('catalogue_message') }}</p>@endif
+    <p>Paste UTF-8 CSV exported from Excel (maximum 100 ordinary stock products). Use existing master codes; leave optional columns empty and use yes for tracking flags. Preview resolves codes; save revalidates the entire batch and rolls back on any error. No costs or stock quantities are imported.</p>
+    <details><summary>Required header and example</summary><pre>name,model,category,brand,base_unit,sku,barcode,divisible,serial_required,batch_tracking
+Example panel,550W,PANELS,,PCS,,,,yes,</pre><p>Replace PANELS and PCS with your actual category and unit codes. Preserve barcode leading zeros as text in Excel.</p></details>
+    <form method="post" action="/management/catalogue/import-products">@csrf
+        <label class="scz-cat-wide">CSV text <textarea name="csv" rows="7" maxlength="65536" required>{{ is_string(old('csv')) ? old('csv') : '' }}</textarea></label>
+        <button name="mode" value="preview">Preview CSV</button><button name="mode" value="save">Import all rows</button>
+    </form>
+    @if (is_array(session('catalogue_preview')) && count(session('catalogue_preview')) > 0)
+    <div class="scz-table-scroll"><table><thead><tr>@foreach (\Modules\Catalogue\Domain\CatalogueInput::CSV_HEADER as $column)<th scope="col">{{ $column }}</th>@endforeach</tr></thead><tbody>
+        @foreach (session('catalogue_preview') as $row)<tr>@foreach (\Modules\Catalogue\Domain\CatalogueInput::CSV_HEADER as $column)<td>{{ $row[$column] }}</td>@endforeach</tr>@endforeach
+    </tbody></table></div>
+    @endif
+</section>
 @foreach ($products as $product)
 <details id="edit-{{ $product->public_id }}" class="scz-cat-edit"><summary>Edit {{ $product->sku }} — {{ $product->name }}</summary>
 <form method="post" action="/management/catalogue/products/{{ $product->public_id }}">@csrf<input type="hidden" name="version" value="{{ $product->version }}">
@@ -81,10 +96,16 @@
 </form></details>
 @endforeach
 </div>
-<aside class="scz-cat-side">
-@foreach (['category'=>$categories,'brand'=>$brands,'unit'=>$units] as $kind => $records)
-<section class="rounded border p-4"><h2>{{ ucfirst($kind) }} master data ({{ count($records) }})</h2>
-    <details><summary>Existing {{ $kind }} records</summary><ul>@forelse ($records as $record)<li>{{ $record->code }} · {{ $record->name }}</li>@empty<li>No records yet.</li>@endforelse</ul></details>
+<aside id="master-data" class="scz-cat-side">
+@foreach (['category'=>$categories,'brand'=>$brands,'unit'=>$units,'family'=>$families] as $kind => $records)
+<section id="master-{{ $kind }}" class="rounded border p-4"><h2>{{ ucfirst($kind) }} master data ({{ count($records) }})</h2>
+    <details><summary>Existing {{ $kind }} records</summary><ul>@forelse ($records as $record)<li><details><summary>{{ $record->code }} · {{ $record->name }}</summary>
+        <form method="post" action="/management/catalogue/masters/{{ $kind }}">@csrf
+            <input type="hidden" name="record_id" value="{{ $record->id }}"><input type="hidden" name="expected_name" value="{{ $record->name }}">
+            <label>Rename {{ $kind }} <input name="name" value="{{ $record->name }}" maxlength="120" required></label><button>Save name</button>
+            <small>Code and technical type stay unchanged.</small>
+        </form></details></li>@empty<li>No records yet.</li>@endforelse</ul></details>
+    @if ($kind === 'unit')<form method="post" action="/management/catalogue/standard-units">@csrf<button>Add standard units</button><small>Adds Piece, Carton, Metre, Roll, Set, Pair and Job if missing. Existing units are not overwritten.</small></form>@endif
     <form method="post" action="/management/catalogue/masters/{{ $kind }}">@csrf
         <label>Code (optional) <input name="master_code" maxlength="32" placeholder="Generated from name"></label><label>Name <input name="name" maxlength="120" required></label>
         @if ($kind === 'category')<label>Technical category type <select name="category_kind">@foreach ($attributeTypes as $key => $fields)<option value="{{ $key }}">{{ ucfirst($key) }}</option>@endforeach</select></label>@endif

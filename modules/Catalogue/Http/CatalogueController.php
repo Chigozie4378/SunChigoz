@@ -49,14 +49,14 @@ final readonly class CatalogueController
 
     public function master(Request $request, string $kind): RedirectResponse
     {
-        $result = $this->catalogue->master($this->token($request), $this->fingerprint($request), time(), $kind, $request->only(['master_code', 'name', 'category_kind']));
+        $result = $this->catalogue->master($this->token($request), $this->fingerprint($request), time(), $kind, $request->only(['master_code', 'name', 'category_kind', 'record_id', 'expected_name']));
 
         return $this->result($result);
     }
 
     public function product(Request $request, ?string $id = null): RedirectResponse
     {
-        $result = $this->catalogue->product($this->token($request), $this->fingerprint($request), time(), $request->only(['name', 'model', 'barcode', 'brand', 'category', 'attributes', 'reason', 'sku', 'type', 'divisible', 'serial_required', 'batch_tracking', 'base_unit', 'purchase_unit', 'sale_unit', 'purchase_factor', 'sale_factor', 'warranty_months', 'version']), $id);
+        $result = $this->catalogue->product($this->token($request), $this->fingerprint($request), time(), $request->only(['name', 'model', 'barcode', 'brand', 'category', 'attributes', 'reason', 'sku', 'type', 'divisible', 'serial_required', 'batch_tracking', 'base_unit', 'purchase_unit', 'sale_unit', 'purchase_factor', 'sale_factor', 'warranty_months', 'version', 'family', 'description', 'slug', 'seo_title', 'seo_description']), $id);
 
         return $this->result($result);
     }
@@ -73,6 +73,28 @@ final readonly class CatalogueController
             } catch (InvalidArgumentException) {
                 // Invalid request shapes are not flashed back to the session.
             }
+        }
+
+        return $response;
+    }
+
+    public function standardUnits(Request $request): RedirectResponse
+    {
+        return $this->result($this->catalogue->standardUnits($this->token($request), $this->fingerprint($request), time()));
+    }
+
+    public function importProducts(Request $request): RedirectResponse
+    {
+        $fp = $this->fingerprint($request);
+        $csv = $request->input('csv');
+        $save = $request->input('mode') === 'save';
+        $result = $this->catalogue->importProducts($this->token($request), $fp, time(), $csv, $save);
+        if ($result === null) {
+            abort(403);
+        }
+        $response = redirect('/management/catalogue#csv-import')->with('catalogue_message', $result['message'])->with('catalogue_preview', $result['rows'])->header('Cache-Control', 'no-store, private');
+        if (is_string($csv) && strlen($csv) <= 65536 && (! $save || ! str_ends_with($result['message'], ' imported successfully.'))) {
+            $response->withInput(['csv' => $csv]);
         }
 
         return $response;

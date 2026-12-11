@@ -84,6 +84,75 @@ final class CatalogueInput
         return $result;
     }
 
+    public const CSV_HEADER = ['name', 'model', 'category', 'brand', 'base_unit', 'sku', 'barcode', 'divisible', 'serial_required', 'batch_tracking'];
+
+    /** @return list<array<string, string>> */
+    public static function csvRows(mixed $csv): array
+    {
+        if (! is_string($csv) || strlen($csv) > 65536 || preg_match('//u', $csv) !== 1) {
+            throw new InvalidArgumentException('Enter UTF-8 CSV text up to 64 KiB.');
+        }
+        $csv = preg_replace('/^\xEF\xBB\xBF/', '', $csv) ?? '';
+        $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", trim($csv)));
+        $header = str_getcsv((string) array_shift($lines), ',', '"', '');
+        if ($header !== self::CSV_HEADER || count($lines) < 1 || count($lines) > 100) {
+            throw new InvalidArgumentException('Use the exact CSV header and 1–100 product rows.');
+        }
+        $result = [];
+        foreach ($lines as $index => $line) {
+            if (preg_match('/\A(?:[^",]*|"(?:[^"]|"")*")(?:,(?:[^",]*|"(?:[^"]|"")*"))*\z/u', $line) !== 1) {
+                throw new InvalidArgumentException('CSV row '.($index + 2).': invalid quoting.');
+            }
+            $values = str_getcsv($line, ',', '"', '');
+            if (count($values) !== count(self::CSV_HEADER)) {
+                throw new InvalidArgumentException('CSV row '.($index + 2).': incorrect column count.');
+            }
+            $row = [];
+            foreach (self::CSV_HEADER as $column => $key) {
+                $value = trim((string) $values[$column]);
+                if (strlen($value) > 640 || preg_match('/[\x00-\x1f\x7f]/', $value)) {
+                    throw new InvalidArgumentException('CSV row '.($index + 2).': invalid field.');
+                }
+                $row[$key] = $value;
+            }
+            if ($row['name'] === '' || $row['category'] === '' || $row['base_unit'] === '') {
+                throw new InvalidArgumentException('CSV row '.($index + 2).': name, category code and base unit code required.');
+            }
+            foreach (['divisible', 'serial_required', 'batch_tracking'] as $flag) {
+                if (! in_array($row[$flag], ['', 'yes'], true)) {
+                    throw new InvalidArgumentException('CSV row '.($index + 2).': tracking flags must be blank or yes.');
+                }
+            }
+            $result[] = $row;
+        }
+
+        return $result;
+    }
+
+    public static function description(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        if (! is_string($value) || preg_match('//u', $value) !== 1 || preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/', $value) || preg_match('/\A.{0,4000}\z/us', $value) !== 1) {
+            throw new InvalidArgumentException('Description must be plain text up to 4000 characters.');
+        }
+
+        return trim($value);
+    }
+
+    public static function slug(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        if (! is_string($value) || strlen($value) > 160 || ! preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $value)) {
+            throw new InvalidArgumentException('Web slug must contain lowercase letters, digits and single hyphens.');
+        }
+
+        return $value;
+    }
+
     public static function id(mixed $value): int
     {
         if (! is_string($value) || ! preg_match('/^[1-9][0-9]{0,17}$/D', $value)) {

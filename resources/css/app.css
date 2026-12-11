@@ -328,3 +328,13 @@ body { background: var(--scz-bg); color: var(--scz-text); }
 .scz-cat-quick th { background: var(--ws-surface); color: var(--ws-text); font-size: .8rem; }
 .scz-cat-quick td :is(input:not([type="checkbox"]), select) { width: 100%; min-width: 7rem; }
 .scz-cat-quick td:nth-child(2) input { min-width: 12rem; }
+
+.scz-cat-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin: 1rem 0; }
+.scz-cat-actions a { padding: .45rem .85rem; border: 1px solid var(--ws-line); background: var(--ws-surface); border-radius: .4rem; color: var(--ws-accent); }
+.scz-cat-wide { grid-column: 1 / -1; }
+.scz-cat-main > section[id], .scz-cat-side[id], .scz-cat-side > section[id] { scroll-margin-top: 5rem; }
+.scz-cat-main textarea { display: block; width: 100%; padding: .55rem; border: 1px solid var(--ws-line); border-radius: .35rem; background: var(--ws-surface); color: var(--ws-text); }
+.scz-cat-main pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8rem; }
+.scz-cat-main button:disabled { opacity: .55; cursor: not-allowed; }
+.scz-cat-main details label { display: block; margin: .5rem 0; }
+.scz-cat-side details form { margin: .65rem 0; }

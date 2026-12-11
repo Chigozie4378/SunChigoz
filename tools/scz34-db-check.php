@@ -7,6 +7,7 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Modules\Catalogue\Application\Catalogue;
+use Modules\Catalogue\Domain\CatalogueInput;
 use Modules\Identity\Application\AccessAdministration;
 use Modules\Identity\Application\AccountSecurity;
 use Modules\Identity\Application\BranchAdministration;
@@ -43,7 +44,7 @@ try {
         && $server->account === 'scz_test_app@localhost' && (int) $server->port === 3307
         && $server->ver === '8.4.13.1' && ($tls->Value ?? '') !== '');
     $step = 'empty isolated fixture';
-    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events'] as $table) {
+    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families'] as $table) {
         $fail(! $db->table($table)->exists());
     }
     $fail($db->table('iam_roles')->count() === 6 && $db->table('iam_permissions')->count() === 11);
@@ -237,7 +238,7 @@ try {
         $db->rollBack();
     }
     $step = 'fixture rollback';
-    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events'] as $table) {
+    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families'] as $table) {
         $fail(! $db->table($table)->exists());
     }
     $fail($db->table('iam_initialization')->where('id', 1)->whereNull('completed_at')->exists());
@@ -546,19 +547,49 @@ try {
         $fail($catalogue->quickProducts('', $fp, $at, null) === null);
         $fail($catalogue->quickProducts($token, $fp, $at, null) === 'Enter at most 10 product rows.');
         $fail($db->table('cat_products')->count() === 4 && $db->table('cat_events')->count() === 8);
+        $step = 'advanced catalogue families, standard units and CSV';
+        $fail($catalogue->standardUnits('', $fp, $at) === null);
+        $fail($catalogue->standardUnits($token, $fp, $at) === '');
+        $fail($db->table('cat_units')->count() === 7);
+        $events = $db->table('cat_events')->count();
+        $fail($catalogue->standardUnits($token, $fp, $at) === '' && $db->table('cat_events')->count() === $events);
+        $fail($catalogue->master($token, $fp, $at, 'family', ['name' => 'Fixture family']) === '');
+        $family = (string) $db->table('cat_families')->value('id');
+        $fail($catalogue->master($token, $fp, $at, 'family', ['record_id' => $family, 'expected_name' => 'Fixture family', 'name' => 'Renamed family']) === '');
+        $fail($catalogue->master($token, $fp, $at, 'family', ['record_id' => $family, 'expected_name' => 'Fixture family', 'name' => 'Stale rename']) !== '');
+        $fail($db->table('cat_families')->where('code', 'FIXTURE-FAMILY')->where('name', 'Renamed family')->exists());
+        $fail($catalogue->product($token, $fp, $at, array_replace($product, ['name' => 'Updated fixture panel', 'version' => '2', 'family' => $family, 'slug' => 'fixture-panel', 'description' => 'Draft content', 'seo_title' => 'Fixture panel']), $first->public_id) === '');
+        $fail($db->table('cat_products')->where('id', $first->id)->where('sku', 'PANEL-550')->where('family_id', $family)->where('slug', 'fixture-panel')->where('web_published', false)->where('version', 3)->exists());
+        $fail($catalogue->product($token, $fp, $at, array_replace($quick, ['name' => 'Duplicate slug', 'type' => 'stock', 'slug' => 'fixture-panel'])) === 'Web slug already exists.');
+        $csv = implode(',', CatalogueInput::CSV_HEADER)."\nCSV fixture panel,550,PANELS,,PCS,,000777,,yes,";
+        $before = $db->table('cat_products')->count();
+        $events = $db->table('cat_events')->count();
+        $fail($catalogue->importProducts('', $fp, $at, null, true) === null);
+        $preview = $catalogue->importProducts($token, $fp, $at, $csv, false);
+        $fail(is_array($preview) && count($preview['rows']) === 1 && $preview['rows'][0]['barcode'] === '000777');
+        $fail($db->table('cat_products')->count() === $before && $db->table('cat_events')->count() === $events);
+        $bad = $catalogue->importProducts($token, $fp, $at, $csv."\nCSV second,550,PANELS,,PCS,,000777,,,", true);
+        $fail(is_array($bad) && str_starts_with($bad['message'], 'CSV row 3:'));
+        $fail($db->table('cat_products')->count() === $before && $db->table('cat_events')->count() === $events);
+        $saved = $catalogue->importProducts($token, $fp, $at, $csv, true);
+        $fail(is_array($saved) && $saved['message'] === '1 products imported successfully.');
+        $fail($db->table('cat_products')->where('barcode', '000777')->exists());
+        echo "PASS: standard units, master rename, independent families, private web content, CSV preview and atomic import rollback\n";
         $db->table('iam_employee_permissions')->insert(['employee_id' => $director->id, 'branch_id' => $mainBranch, 'permission_code' => 'catalogue.read', 'effect' => 'deny']);
         $fail($catalogue->listing($token, $fp, $at) === null);
         $db->table('iam_employee_permissions')->where('employee_id', $director->id)->where('permission_code', 'catalogue.read')->delete();
         $db->table('iam_employee_permissions')->insert(['employee_id' => $director->id, 'branch_id' => $newBranch, 'permission_code' => 'catalogue.manage', 'effect' => 'deny']);
         $fail($catalogue->product($token, $fp, $at + 31, $product) === null);
         $fail($catalogue->quickProducts($token, $fp, $at + 31, [$quick]) === null);
+        $fail($catalogue->standardUnits($token, $fp, $at + 31) === null);
+        $fail($catalogue->importProducts($token, $fp, $at + 31, $csv, true) === null);
         echo "PASS: catalogue automatic codes, SKU, same-session writes without TOTP consumption, atomic grid rollback, unit defaults, versioned edit, audit, certificate and explicit deny checks\n";
 
     } finally {
         $db->rollBack();
     }
     $step = 'activation fixture rollback';
-    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events'] as $table) {
+    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families'] as $table) {
         $fail(! $db->table($table)->exists());
     }
     $fail($db->table('iam_initialization')->where('id', 1)->whereNull('completed_at')->exists());

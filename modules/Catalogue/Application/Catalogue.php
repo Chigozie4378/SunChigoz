@@ -22,18 +22,20 @@ final readonly class Catalogue
                 return null;
             }
             $query = DB::table('cat_products as p')->join('cat_categories as c', 'c.id', '=', 'p.category_id')
-                ->leftJoin('cat_brands as b', 'b.id', '=', 'p.brand_id')->join('cat_units as u', 'u.id', '=', 'p.base_unit_id');
+                ->leftJoin('cat_brands as b', 'b.id', '=', 'p.brand_id')->join('cat_units as u', 'u.id', '=', 'p.base_unit_id')
+                ->leftJoin('cat_families as f', 'f.id', '=', 'p.family_id');
             if ($search !== '') {
                 $query->where(function ($q) use ($search): void {
-                    $q->where('p.name', 'like', '%'.$search.'%')->orWhere('p.sku', 'like', '%'.$search.'%')->orWhere('p.model', 'like', '%'.$search.'%')->orWhere('p.barcode', 'like', '%'.$search.'%');
+                    $q->where('p.name', 'like', '%'.$search.'%')->orWhere('p.sku', 'like', '%'.$search.'%')->orWhere('p.model', 'like', '%'.$search.'%')->orWhere('p.barcode', 'like', '%'.$search.'%')->orWhere('f.name', 'like', '%'.$search.'%');
                 });
             }
 
             return [
-                'products' => $query->orderBy('p.name')->orderBy('p.id')->paginate(25, ['p.*', 'c.name as category_name', 'b.name as brand_name', 'u.code as unit_code'], 'page', $page)->appends(['q' => $search]),
+                'products' => $query->orderBy('p.name')->orderBy('p.id')->paginate(25, ['p.*', 'c.name as category_name', 'b.name as brand_name', 'u.code as unit_code', 'f.name as family_name'], 'page', $page)->appends(['q' => $search]),
                 'categories' => DB::table('cat_categories')->orderBy('name')->get(),
                 'brands' => DB::table('cat_brands')->orderBy('name')->get(),
                 'units' => DB::table('cat_units')->orderBy('name')->get(),
+                'families' => DB::table('cat_families')->orderBy('name')->get(),
                 'count' => DB::table('cat_products')->count(),
                 'stockCount' => DB::table('cat_products')->where('type', 'stock')->count(),
                 'serviceCount' => DB::table('cat_products')->where('type', 'service')->count(),
@@ -51,10 +53,26 @@ final readonly class Catalogue
             }
             try {
                 $table = match ($kind) {
-                    'category' => 'cat_categories', 'brand' => 'cat_brands', 'unit' => 'cat_units',
+                    'category' => 'cat_categories', 'brand' => 'cat_brands', 'unit' => 'cat_units', 'family' => 'cat_families',
                     default => throw new InvalidArgumentException('Invalid master data type.'),
                 };
                 $name = CatalogueInput::text($data['name'] ?? null, 120) ?? '';
+                if (isset($data['record_id'])) {
+                    $id = CatalogueInput::id($data['record_id']);
+                    $old = DB::table($table)->where('id', $id)->lockForUpdate()->first();
+                    if ($old === null || $old->name !== ($data['expected_name'] ?? null)) {
+                        return 'Master record changed. Reload before editing.';
+                    }
+                    if (DB::table($table)->where('id', '<>', $id)->where('name', $name)->exists()) {
+                        return 'Master name already exists.';
+                    }
+                    if ($name !== $old->name) {
+                        DB::table($table)->where('id', $id)->update(['name' => $name]);
+                        $this->audit($actor, $kind, $id, 'update', (array) $old, array_replace((array) $old, ['name' => $name]), null, $now);
+                    }
+
+                    return '';
+                }
                 $code = CatalogueInput::optionalCode($data['master_code'] ?? null, 32);
                 if ($code === null) {
                     $stem = CatalogueInput::masterCode($name, strtoupper($kind));
@@ -130,6 +148,28 @@ final readonly class Catalogue
                     return 'Similar name/model/brand exists. Review the catalogue and provide a reason only if this is a legitimate separate product.';
                 }
                 $row = ['name' => $name, 'model' => $model, 'barcode' => $barcode, 'brand_id' => $brand, 'category_id' => $category, 'attributes' => json_encode($attrs, JSON_THROW_ON_ERROR), 'identity_key' => $key];
+                if (array_key_exists('family', $data)) {
+                    $family = ($data['family'] ?? '') === '' ? null : CatalogueInput::id($data['family']);
+                    if ($family !== null && ! DB::table('cat_families')->where('id', $family)->exists()) {
+                        return 'Product family does not exist.';
+                    }
+                    $row['family_id'] = $family;
+                }
+                if (array_key_exists('description', $data)) {
+                    $row['description'] = CatalogueInput::description($data['description']);
+                }
+                foreach (['seo_title' => 120, 'seo_description' => 320] as $field => $limit) {
+                    if (array_key_exists($field, $data)) {
+                        $row[$field] = CatalogueInput::text($data[$field], $limit, true);
+                    }
+                }
+                if (array_key_exists('slug', $data)) {
+                    $slug = CatalogueInput::slug($data['slug']);
+                    if ($slug !== null && (clone $other)->where('slug', $slug)->exists()) {
+                        return 'Web slug already exists.';
+                    }
+                    $row['slug'] = $slug;
+                }
                 if ($old === null) {
                     $sku = CatalogueInput::optionalCode($data['sku'] ?? null, 64);
                     if ($sku === null) {
@@ -235,6 +275,91 @@ final readonly class Catalogue
             $connection->commit();
 
             return $saved === 0 ? 'Enter at least one product row.' : '';
+        } finally {
+            if ($connection->transactionLevel() > $level) {
+                $connection->rollBack($level);
+            }
+        }
+    }
+
+    public function standardUnits(string $token, string $fp, int $now): ?string
+    {
+        $connection = DB::connection();
+        $level = $connection->transactionLevel();
+        $connection->beginTransaction();
+        try {
+            if ($this->access->authorize($token, $fp, $now, true) === null) {
+                return null;
+            }
+            foreach (['PCS' => 'Piece', 'CTN' => 'Carton', 'M' => 'Metre', 'ROLL' => 'Roll', 'SET' => 'Set', 'PAIR' => 'Pair', 'JOB' => 'Job'] as $code => $name) {
+                if (DB::table('cat_units')->where('name', $name)->exists()) {
+                    continue;
+                }
+                if (DB::table('cat_units')->where('code', $code)->exists()) {
+                    return 'Standard unit code '.$code.' already has a different name. Review your units first.';
+                }
+                $result = $this->master($token, $fp, $now, 'unit', ['master_code' => $code, 'name' => $name]);
+                if ($result !== '') {
+                    return $result;
+                }
+            }
+            $connection->commit();
+
+            return '';
+        } finally {
+            if ($connection->transactionLevel() > $level) {
+                $connection->rollBack($level);
+            }
+        }
+    }
+
+    /** @return array{message: string, rows: list<array<string, string>>}|null */
+    public function importProducts(string $token, string $fp, int $now, mixed $csv, bool $save): ?array
+    {
+        $connection = DB::connection();
+        $level = $connection->transactionLevel();
+        $connection->beginTransaction();
+        try {
+            if ($this->access->authorize($token, $fp, $now, true) === null) {
+                return null;
+            }
+            try {
+                $rows = CatalogueInput::csvRows($csv);
+            } catch (InvalidArgumentException $e) {
+                return ['message' => $e->getMessage(), 'rows' => []];
+            }
+            $resolved = [];
+            foreach ($rows as $index => $row) {
+                $fields = $row;
+                foreach (['category' => 'cat_categories', 'brand' => 'cat_brands', 'base_unit' => 'cat_units'] as $field => $table) {
+                    if ($field === 'brand' && $row[$field] === '') {
+                        continue;
+                    }
+                    $id = DB::table($table)->where('code', $row[$field])->value('id');
+                    if ($id === null) {
+                        return ['message' => 'CSV row '.($index + 2).': unknown '.$field.' code. No products saved.', 'rows' => []];
+                    }
+                    $fields[$field] = (string) $id;
+                }
+                $resolved[] = $fields;
+            }
+            if (! $save) {
+                $connection->commit();
+
+                return ['message' => 'Preview: codes resolved. Product validation and duplicate checks run on save.', 'rows' => $rows];
+            }
+            foreach ($resolved as $index => $fields) {
+                $result = $this->product($token, $fp, $now, $fields + ['type' => 'stock']);
+                if ($result === null) {
+                    return null;
+                }
+                if ($result !== '') {
+                    return ['message' => 'CSV row '.($index + 2).': '.$result.' No products saved.', 'rows' => []];
+                }
+            }
+            $connection->commit();
+
+            return ['message' => count($resolved).' products imported successfully.', 'rows' => []];
         } finally {
             if ($connection->transactionLevel() > $level) {
                 $connection->rollBack($level);
