@@ -11,6 +11,7 @@ use Modules\Identity\Http\RecoveryController;
 use Modules\Identity\Http\RequireManagementPageSession;
 use Modules\Identity\Http\StaffController;
 use Modules\Media\Http\GalleryController;
+use Modules\Purchases\Http\PurchasesController;
 
 Route::domain(config('sunchigoz.storefront_host'))->group(function (): void {
     Route::get('/', fn () => view('storefront'))->name('storefront.home');
@@ -54,6 +55,12 @@ Route::domain(config('sunchigoz.inventory_host'))->group(function (): void {
         Route::get('/gallery', [GalleryController::class, 'index'])->middleware(RequireManagementPageSession::class);
         Route::get('/gallery/file/{id}/{variant}', [GalleryController::class, 'file'])->where('id', '[a-f0-9]{32}')->where('variant', 'thumb|full');
         Route::post('/gallery/upload', [GalleryController::class, 'upload']);
+        Route::post('/gallery/rename/{id}', [GalleryController::class, 'rename'])->where('id', '[a-f0-9]{32}');
+        Route::get('/purchases', [PurchasesController::class, 'index'])->middleware(RequireManagementPageSession::class);
+        Route::get('/purchases/products', [PurchasesController::class, 'search']);
+        Route::post('/purchases/suppliers', [PurchasesController::class, 'supplier']);
+        Route::post('/purchases/suppliers/{id}', [PurchasesController::class, 'supplier'])->where('id', '[a-f0-9]{32}');
+        Route::post('/purchases/drafts', [PurchasesController::class, 'draft']);
         Route::post('/gallery/link/{id}/{action}', [GalleryController::class, 'link'])->where('id', '[a-f0-9]{32}')->where('action', 'attach|primary|detach');
         Route::get('/catalogue', [CatalogueController::class, 'index'])->middleware(RequireManagementPageSession::class);
         Route::post('/catalogue/masters/{kind}', [CatalogueController::class, 'master'])->where('kind', 'category|brand|unit|family');

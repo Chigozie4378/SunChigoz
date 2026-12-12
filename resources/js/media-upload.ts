@@ -3,7 +3,20 @@ const imageExtension = /\.(?:jpe?g|png|webp)$/i;
 const maxFiles = 30;
 const maxBytes = 12 * 1024 * 1024;
 
-type Entry = { file: File; name: string; status: string; saved: boolean; attempted: boolean };
+type Entry = {
+  file: File;
+  name: string;
+  status: string;
+  saved: boolean;
+  attempted: boolean;
+  preview: string;
+};
+
+type PreviewUrls = { create: (file: File) => string; release: (url: string) => void };
+const browserPreviews: PreviewUrls = {
+  create: (file) => (typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : ''),
+  release: (url) => URL.revokeObjectURL(url),
+};
 
 export function imageName(filename: string): string {
   return Array.from(
@@ -20,6 +33,7 @@ export function mountBulkUpload(
   root: HTMLElement,
   single: HTMLFormElement,
   send: typeof fetch = fetch,
+  previews: PreviewUrls = browserPreviews,
 ): void {
   const input = root.querySelector<HTMLInputElement>('[data-scz-bulk-files]');
   const drop = root.querySelector<HTMLElement>('[data-scz-drop-zone]');
@@ -36,6 +50,33 @@ export function mountBulkUpload(
   const entries: Entry[] = [];
   let busy = false;
   let needsRefresh = false;
+  const release = (entry: Entry) => {
+    if (entry.preview) previews.release(entry.preview);
+  };
+  // The document owns these local URLs; no preview bytes are transmitted until upload.
+  const singleFile = single.querySelector<HTMLInputElement>('input[name="asset"]');
+  const singlePreview = single.querySelector<HTMLImageElement>('[data-scz-single-preview]');
+  let singleUrl = '';
+  if (singleFile && singlePreview) {
+    singleFile.addEventListener('change', () => {
+      if (singleUrl) previews.release(singleUrl);
+      const file = singleFile.files?.[0];
+      singleUrl =
+        file &&
+        (imageTypes.has(file.type) || (file.type === '' && imageExtension.test(file.name))) &&
+        file.size <= maxBytes
+          ? previews.create(file)
+          : '';
+      singlePreview.hidden = !singleUrl;
+      if (singleUrl) singlePreview.src = singleUrl;
+      else singlePreview.removeAttribute('src');
+    });
+  }
+  window.addEventListener('pagehide', (event) => {
+    if (event.persisted) return;
+    entries.forEach(release);
+    if (singleUrl) previews.release(singleUrl);
+  });
   single.addEventListener('submit', (event) => {
     if (busy) event.preventDefault();
   });
@@ -45,6 +86,14 @@ export function mountBulkUpload(
     list!.replaceChildren();
     for (const entry of entries) {
       const row = document.createElement('li');
+      if (entry.preview) {
+        const image = document.createElement('img');
+        image.className = 'scz-bulk-preview';
+        image.src = entry.preview;
+        image.alt = `Preview of ${entry.file.name}`;
+        image.decoding = 'async';
+        row.append(image);
+      }
       const label = document.createElement('label');
       label.textContent = `${entry.file.name} — ${(entry.file.size / 1024).toFixed(1)} KB `;
       const name = document.createElement('input');
@@ -64,6 +113,7 @@ export function mountBulkUpload(
       remove.disabled = busy;
       remove.addEventListener('click', () => {
         if (busy) return;
+        release(entry);
         entries.splice(entries.indexOf(entry), 1);
         render();
       });
@@ -95,7 +145,14 @@ export function mountBulkUpload(
         rejected++;
         continue;
       }
-      entries.push({ file, name: imageName(file.name), status: 'Ready', saved: false, attempted: false });
+      entries.push({
+        file,
+        name: imageName(file.name),
+        status: 'Ready',
+        saved: false,
+        attempted: false,
+        preview: previews.create(file),
+      });
     }
     summary!.textContent = `${entries.length} in queue.${rejected ? ` ${rejected} skipped (duplicate, unsupported, empty, too large or queue full).` : ''}`;
     render();
@@ -118,6 +175,7 @@ export function mountBulkUpload(
   });
   clear.addEventListener('click', () => {
     if (busy) return;
+    entries.forEach(release);
     entries.length = 0;
     summary.textContent = needsRefresh
       ? 'Selection cleared. Refresh the gallery to check uploaded images.'

@@ -368,3 +368,17 @@ body { background: var(--scz-bg); color: var(--scz-text); }
 .scz-bulk-list { display: grid; gap: .5rem; margin-block: .8rem; padding: 0; list-style: none; }
 .scz-bulk-list li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .6rem; border: 1px solid var(--ws-line); border-radius: .35rem; overflow-wrap: anywhere; }
 .scz-bulk-list label { flex: 1 1 14rem; min-width: 0; }
+
+.scz-bulk-preview { width: 6rem; height: 6rem; object-fit: contain; border: 1px solid var(--ws-line); border-radius: .4rem; background: var(--ws-bg); flex: 0 0 6rem; }
+.scz-bulk-preview[hidden] { display: none !important; }
+.scz-media-rename { margin-block: .4rem; }
+.scz-media-rename summary { cursor: pointer; font-weight: 600; }
+.scz-media-rename form { display: grid; gap: .35rem; margin-top: .4rem; }
+.scz-purchase-entry form { display: block; }
+.scz-purchase-entry form > label { display: block; margin-block: .6rem; }
+.scz-purchase-entry .scz-table-scroll, .scz-media-selected .scz-table-scroll { overflow-x: auto; }
+.scz-purchase-grid { width: 100%; border-collapse: collapse; min-width: 36rem; }
+.scz-purchase-grid :is(td,th) { padding: .45rem; text-align: left; border-bottom: 1px solid var(--ws-line); }
+.scz-purchase-grid td input { width: 100%; min-width: 7rem; }
+.scz-purchase-grid td:nth-child(2) input { min-width: 15rem; }
+.scz-purchase-grid thead { background: var(--ws-surface); }

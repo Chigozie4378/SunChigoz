@@ -26,6 +26,7 @@ use Modules\Identity\Domain\PermissionCatalog;
 use Modules\Identity\Domain\Totp;
 use Modules\Identity\PublicApi\WorkspaceAccess;
 use Modules\Media\Application\Gallery;
+use Modules\Purchases\Application\Purchases;
 use Tests\Support\DeviceCertificateFixture;
 
 $step = 'bootstrap';
@@ -45,10 +46,10 @@ try {
         && $server->account === 'scz_test_app@localhost' && (int) $server->port === 3307
         && $server->ver === '8.4.13.1' && ($tls->Value ?? '') !== '');
     $step = 'empty isolated fixture';
-    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families', 'media_assets', 'cat_product_media'] as $table) {
+    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families', 'media_assets', 'cat_product_media', 'pur_suppliers', 'pur_drafts', 'pur_draft_lines', 'pur_events'] as $table) {
         $fail(! $db->table($table)->exists());
     }
-    $fail($db->table('iam_roles')->count() === 6 && $db->table('iam_permissions')->count() === 11);
+    $fail($db->table('iam_roles')->count() === 6 && $db->table('iam_permissions')->count() === 13);
     $db->beginTransaction();
     try {
         $step = 'atomic initial Director setup';
@@ -239,7 +240,7 @@ try {
         $db->rollBack();
     }
     $step = 'fixture rollback';
-    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families', 'media_assets', 'cat_product_media'] as $table) {
+    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families', 'media_assets', 'cat_product_media', 'pur_suppliers', 'pur_drafts', 'pur_draft_lines', 'pur_events'] as $table) {
         $fail(! $db->table($table)->exists());
     }
     $fail($db->table('iam_initialization')->where('id', 1)->whereNull('completed_at')->exists());
@@ -269,7 +270,7 @@ try {
         $fail($auth->login($credential->sha256, 'fixture@example.invalid', $password, $next, $now + 31) === null);
         $token = $auth->login($credential->sha256, 'FIXTURE.DIRECTOR', $password, $next, $now + 31);
         $fail(is_string($token) && $auth->current($token, $credential->sha256, $now + 31) !== null);
-        $fail($db->table('iam_role_permissions')->count() === 11);
+        $fail($db->table('iam_role_permissions')->count() === 13);
         $fail($db->table('iam_security_events')->where('action', 'initial_director.activated')->count() === 1);
         echo "PASS: one-time Director bootstrap, optional email, username login, enrollment OTP replay denial and restricted grants\n";
         $step = 'staff administration and personal security';
@@ -381,7 +382,7 @@ try {
         $directorMenu = $navigation->build($directorActor, $fp, $at + 31);
         $staffMenu = $navigation->build($staffActor, $fp, $at + 31);
         $fail($directorMenu !== null && $staffMenu !== null);
-        $fail(array_column($directorMenu['links'], 'id') === ['overview', 'catalogue', 'gallery', 'staff', 'access', 'branches', 'devices', 'account', 'sessions']);
+        $fail(array_column($directorMenu['links'], 'id') === ['overview', 'catalogue', 'gallery', 'purchases', 'staff', 'access', 'branches', 'devices', 'account', 'sessions']);
         $fail(array_column($staffMenu['links'], 'id') === ['overview', 'account', 'sessions']);
         $fail($navigation->build($directorActor, str_repeat('0', 64), $at + 31) === null);
         $navigationBranch = (int) $auth->device($fp, $at + 31)->branch_id;
@@ -603,10 +604,50 @@ try {
         $byCategory = $gallery->listing($token, $fp, $at, '', 'used', 'image', (string) $first->category_id, '', 1);
         $fail(is_array($byCategory) && $byCategory['assets']->total() === 1);
         $fail($gallery->asset('', $fp, $at, $mediaA) === null);
-        $fail($gallery->asset($token, $fp, $at, $mediaA) !== null);
+        $assetBefore = $gallery->asset($token, $fp, $at, $mediaA);
+        $fail($assetBefore !== null);
+        $fail($gallery->rename('', $fp, $at, $mediaA, $assetBefore->name, 'Denied') === null);
+        $fail($gallery->rename($token, $fp, $at, $mediaA, $assetBefore->name, '') !== '');
+        $fail($gallery->rename($token, $fp, $at, $mediaA, $assetBefore->name, 'Renamed panel') === '');
+        $assetAfter = $gallery->asset($token, $fp, $at, $mediaA);
+        $fail($assetAfter->name === 'Renamed panel' && $assetAfter->digest === $assetBefore->digest);
+        $fail($gallery->rename($token, $fp, $at, $mediaA, $assetBefore->name, 'Stale') !== '');
+        $renameEvent = $db->table('cat_events')->where('entity_type', 'media')->where('entity_id', $assetBefore->id)->where('action', 'rename')->first();
+        $fail($renameEvent !== null && json_decode($renameEvent->before_state, true)['name'] === $assetBefore->name && json_decode($renameEvent->after_state, true)['name'] === 'Renamed panel');
+        $fail($db->table('cat_product_media')->where('media_id', $assetBefore->id)->count() === 2);
         $listed = $catalogue->listing($token, $fp, $at, 'Updated fixture panel');
         $fail(is_array($listed) && $listed['products']->items()[0]->primary_media === $mediaA);
         echo "PASS: private gallery reuse, usage counts, category filter, primary image and authorization\n";
+
+        $step = 'purchase suppliers and draft-only grid';
+        $purchases = $app->make(Purchases::class);
+        $supplierInput = ['name' => 'Fixture supplier', 'email' => 'supplier@example.invalid', 'phone' => '', 'address' => 'Fixture address'];
+        $fail($purchases->supplier('', $fp, $at, $supplierInput) === null);
+        $fail($purchases->supplier($token, $fp, $at, $supplierInput) === '');
+        $fail($purchases->supplier($token, $fp, $at, $supplierInput) !== '');
+        $supplier = $db->table('pur_suppliers')->first();
+        $fail($supplier !== null);
+        $fail($purchases->supplier($token, $fp, $at, array_replace($supplierInput, ['name' => 'Updated fixture supplier', 'version' => '1']), $supplier->public_id) === '');
+        $fail($purchases->supplier($token, $fp, $at, $supplierInput + ['version' => '1'], $supplier->public_id) !== '');
+        $stockProduct = $db->table('cat_products')->where('active', true)->where('type', 'stock')->first();
+        $fail($stockProduct !== null);
+        $suggestions = $purchases->search($token, $fp, $at, $stockProduct->sku);
+        $fail(is_array($suggestions) && in_array($stockProduct->sku, array_column($suggestions, 'sku'), true));
+        $draftInput = ['supplier' => $supplier->public_id, 'reference' => 'FIXTURE-001', 'request_key' => str_repeat('a', 32), 'rows' => [['identifier' => $stockProduct->sku, 'quantity' => '1', 'cost' => '100.125']]];
+        $fail($purchases->draft('', $fp, $at, $draftInput) === null);
+        $bad = $draftInput;
+        $bad['rows'][] = ['identifier' => 'UNKNOWN-FIXTURE-PRODUCT', 'quantity' => '1', 'cost' => '10'];
+        $fail($purchases->draft($token, $fp, $at, $bad) !== '' && ! $db->table('pur_drafts')->exists());
+        // Choose a quantity of one full purchase unit; existing synthetic stock products use whole-unit conversion.
+        $fail($purchases->draft($token, $fp, $at, $draftInput) === '');
+        $fail($purchases->draft($token, $fp, $at, $draftInput) === '' && $db->table('pur_drafts')->count() === 1);
+        $fail($purchases->draft($token, $fp, $at, array_replace($draftInput, ['reference' => 'DIFFERENT'])) !== '');
+        $line = $db->table('pur_draft_lines')->first();
+        $fail($line !== null && (int) $line->product_id === (int) $stockProduct->id && $line->billed_amount === '100.13');
+        $db->table('iam_employee_permissions')->insert(['employee_id' => $director->id, 'branch_id' => $mainBranch, 'permission_code' => 'purchases.manage', 'effect' => 'deny']);
+        $fail($purchases->draft($token, $fp, $at, $draftInput) === null);
+        $db->table('iam_employee_permissions')->where('employee_id', $director->id)->where('permission_code', 'purchases.manage')->delete();
+        echo "PASS: supplier audit/version, exact product identity, atomic draft, decimal rounding, replay and write denial\n";
 
         $db->table('iam_employee_permissions')->insert(['employee_id' => $director->id, 'branch_id' => $mainBranch, 'permission_code' => 'catalogue.read', 'effect' => 'deny']);
         $fail($catalogue->listing($token, $fp, $at) === null);
@@ -617,13 +658,14 @@ try {
         $fail($catalogue->standardUnits($token, $fp, $at + 31) === null);
         $fail($catalogue->importProducts($token, $fp, $at + 31, $csv, true) === null);
         $fail($gallery->changeLink($token, $fp, $at + 31, $first->public_id, $mediaA, 'detach') === null);
+        $fail($gallery->rename($token, $fp, $at + 31, $mediaA, 'Renamed panel', 'Denied') === null);
         echo "PASS: catalogue automatic codes, SKU, same-session writes without TOTP consumption, atomic grid rollback, unit defaults, versioned edit, audit, certificate and explicit deny checks\n";
 
     } finally {
         $db->rollBack();
     }
     $step = 'activation fixture rollback';
-    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families', 'media_assets', 'cat_product_media'] as $table) {
+    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families', 'media_assets', 'cat_product_media', 'pur_suppliers', 'pur_drafts', 'pur_draft_lines', 'pur_events'] as $table) {
         $fail(! $db->table($table)->exists());
     }
     $fail($db->table('iam_initialization')->where('id', 1)->whereNull('completed_at')->exists());

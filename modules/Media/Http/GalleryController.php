@@ -120,6 +120,16 @@ final readonly class GalleryController
         return response()->json(['saved' => $message === '', 'message' => $message === '' ? 'Saved successfully.' : $message], $message === '' ? 200 : 422)->header('Cache-Control', 'no-store, private');
     }
 
+    public function rename(Request $request, string $id): RedirectResponse
+    {
+        $fp = $this->fingerprint($request);
+        $product = $this->productId($request->input('product'));
+        $name = $request->input('name');
+        $expected = $request->input('expected_name');
+
+        return $this->result($this->gallery->rename($this->token($request), $fp, time(), $id, is_string($expected) ? $expected : '', is_string($name) ? $name : ''), $product);
+    }
+
     public function link(Request $request, string $id, string $action): RedirectResponse
     {
         $fp = $this->fingerprint($request);

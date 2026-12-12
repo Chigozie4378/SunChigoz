@@ -8,15 +8,19 @@ use App\Shared\ModuleDefinition;
 use App\Shared\ModuleRegistry;
 use Illuminate\Support\ServiceProvider;
 use Modules\Catalogue\CatalogueServiceProvider;
+use Modules\Catalogue\PublicApi\MediaAssociations;
+use Modules\Catalogue\PublicApi\PurchaseProducts;
 use Modules\Identity\Domain\PermissionCatalog;
 use Modules\Identity\IdentityServiceProvider;
 use Modules\Identity\PublicApi\CatalogueAccess;
+use Modules\Identity\PublicApi\PurchaseAccess;
 use Modules\Identity\PublicApi\WorkspaceAccess;
 use Modules\Media\MediaServiceProvider;
 use Modules\Organization\OrganizationServiceProvider;
 use Modules\Organization\PublicApi\Branches;
 use Modules\Platform\PlatformServiceProvider;
 use Modules\Platform\PublicApi\CorrelationIdGenerator;
+use Modules\Purchases\PurchasesServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -53,7 +57,7 @@ class AppServiceProvider extends ServiceProvider
                 owner: 'Employee identity, device registry and permissions',
                 provider: IdentityServiceProvider::class,
                 dependencies: ['Organization'],
-                contracts: [WorkspaceAccess::class, CatalogueAccess::class],
+                contracts: [WorkspaceAccess::class, CatalogueAccess::class, PurchaseAccess::class],
                 migrations: [
                     'database/migrations/2026_12_03_000003_create_identity_tables.php',
                     'database/migrations/2026_12_03_000004_create_device_session_tables.php',
@@ -68,6 +72,7 @@ class AppServiceProvider extends ServiceProvider
                     'database/migrations/2026_12_09_000014_add_staff_invite_purpose.php',
                     'database/migrations/2026_12_09_000015_grant_director_branch_and_recovery_administration.php',
                     'database/migrations/2026_12_11_000021_grant_catalogue_permissions.php',
+                    'database/migrations/2026_12_12_000026_grant_purchase_permissions.php',
                 ],
                 permissions: [PermissionCatalog::WORKSPACE, ...PermissionCatalog::PROTECTED],
                 events: [],
@@ -78,7 +83,7 @@ class AppServiceProvider extends ServiceProvider
                 owner: 'Central product master data',
                 provider: CatalogueServiceProvider::class,
                 dependencies: ['Identity'],
-                contracts: [],
+                contracts: [MediaAssociations::class, PurchaseProducts::class],
                 migrations: [
                     'database/migrations/2026_12_11_000016_create_catalogue_categories.php',
                     'database/migrations/2026_12_11_000017_create_catalogue_brands.php',
@@ -103,6 +108,22 @@ class AppServiceProvider extends ServiceProvider
                 permissions: [],
                 events: [],
                 testOwner: 'Media',
+            ),
+            new ModuleDefinition(
+                name: 'Purchases',
+                owner: 'Supplier records and purchase drafts',
+                provider: PurchasesServiceProvider::class,
+                dependencies: ['Identity', 'Catalogue'],
+                contracts: [],
+                migrations: [
+                    'database/migrations/2026_12_12_000027_create_purchase_suppliers.php',
+                    'database/migrations/2026_12_12_000028_create_purchase_drafts.php',
+                    'database/migrations/2026_12_12_000029_create_purchase_draft_lines.php',
+                    'database/migrations/2026_12_12_000030_create_purchase_events.php',
+                ],
+                permissions: [],
+                events: [],
+                testOwner: 'Purchases',
             ),
         ]);
 

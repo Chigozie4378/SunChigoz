@@ -7,6 +7,7 @@ import WebAuthnReadiness from './components/WebAuthnReadiness.vue';
 import AdminTableFilter from './components/AdminTableFilter.vue';
 import { createAdminTableView, readPages } from './workspace';
 import './media-upload';
+import { mountPurchaseGrid } from './purchase-grid';
 import { mountLiveSearch, mountProductSections } from './live-search';
 
 export function mountManagementWorkspace(workspace: HTMLElement) {
@@ -76,3 +77,6 @@ for (const form of document.querySelectorAll<HTMLFormElement>('form[data-scz-liv
   mountLiveSearch(form);
 for (const form of document.querySelectorAll<HTMLFormElement>('form[data-scz-product-form]'))
   mountProductSections(form);
+
+for (const form of document.querySelectorAll<HTMLFormElement>('form[data-scz-purchase-grid]'))
+  mountPurchaseGrid(form);

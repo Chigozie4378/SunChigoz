@@ -106,6 +106,7 @@ describe('management workspace', () => {
     const routes = [
       ['catalogue', 'Product catalogue'],
       ['gallery', 'Media gallery'],
+      ['purchases', 'Purchases & suppliers'],
       ['staff', 'Employees'],
       ['access', 'Roles and permissions'],
       ['branches', 'Branches and terminals'],

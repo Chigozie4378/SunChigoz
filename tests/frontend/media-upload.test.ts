@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { imageName, mountBulkUpload } from '../../resources/js/media-upload';
 
-function fixture(send: typeof fetch) {
+function fixture(send: typeof fetch, previews?: Parameters<typeof mountBulkUpload>[3]) {
   const form = document.createElement('form');
   form.action = '/management/gallery/upload';
   form.innerHTML = '<input name="_token" value="csrf"><input name="product" value="product">';
@@ -9,7 +9,7 @@ function fixture(send: typeof fetch) {
   root.hidden = true;
   root.innerHTML =
     '<div data-scz-drop-zone><input type="file" multiple data-scz-bulk-files></div><ul data-scz-bulk-list></ul><p data-scz-bulk-summary></p><button data-scz-bulk-start></button><button data-scz-bulk-clear></button><button data-scz-bulk-refresh></button>';
-  mountBulkUpload(root, form, send);
+  mountBulkUpload(root, form, send, previews);
   const drop = (files: File[]) => {
     const event = new Event('drop', { cancelable: true });
     Object.defineProperty(event, 'dataTransfer', { value: { files } });
@@ -40,6 +40,21 @@ describe('gallery multiple image upload', () => {
     expect(root.querySelectorAll('li')).toHaveLength(2);
     root.querySelector<HTMLButtonElement>('li button')?.click();
     expect(root.querySelectorAll('li')).toHaveLength(1);
+    expect(send).not.toHaveBeenCalled();
+  });
+  it('shows local previews and releases their URLs on removal and clear without uploading', () => {
+    const send = vi.fn<typeof fetch>();
+    const create = vi.fn((asset: File) => `blob:fixture/${asset.name}`);
+    const release = vi.fn<(url: string) => void>();
+    const { root, drop } = fixture(send, { create, release });
+    drop([file('one.png'), file('two.png')]);
+    expect(root.querySelectorAll('li img')).toHaveLength(2);
+    expect(root.querySelector('li img')?.getAttribute('src')).toBe('blob:fixture/one.png');
+    root.querySelector<HTMLButtonElement>('li button')?.click();
+    expect(release).toHaveBeenCalledWith('blob:fixture/one.png');
+    root.querySelector<HTMLButtonElement>('[data-scz-bulk-clear]')?.click();
+    expect(release).toHaveBeenCalledWith('blob:fixture/two.png');
+    expect(root.querySelectorAll('li img')).toHaveLength(0);
     expect(send).not.toHaveBeenCalled();
   });
   it('sends one file per request with existing token and edited name; continues after a validation error', async () => {

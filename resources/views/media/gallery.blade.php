@@ -12,6 +12,7 @@
 @foreach ($attached as $asset)
 <article class="scz-media-card">
 @include('media.preview', ['asset' => $asset])
+@include('media.rename-form', ['asset' => $asset])
 <strong>{{ $asset->name }}</strong><small>{{ $asset->is_primary ? 'Primary image' : ucfirst($asset->kind) }}</small>
 @if ($asset->kind === 'image' && ! $asset->is_primary)
 @include('media.link-form', ['asset' => $asset, 'action' => 'primary', 'label' => 'Make primary'])
@@ -40,6 +41,7 @@
 <input type="hidden" name="product" value="{{ $product }}">
 <label>Media name <input name="name" maxlength="160" required></label>
 <label>File <input type="file" name="asset" accept="image/jpeg,image/png,image/webp{{ $videoAvailable ? ',video/mp4,video/quicktime' : '' }}" required></label>
+<img data-scz-single-preview class="scz-bulk-preview" alt="Selected image preview" hidden>
 <button>Optimize and add to gallery</button>
 </form>
 <section data-scz-bulk-upload class="scz-bulk-upload" hidden aria-label="Multiple image upload">
@@ -74,6 +76,7 @@
 @forelse ($assets as $asset)
 <article class="scz-media-card">
 @include('media.preview', ['asset' => $asset])
+@include('media.rename-form', ['asset' => $asset])
 <strong>{{ $asset->name }}</strong><small>{{ ucfirst($asset->kind) }} · {{ number_format($asset->bytes / 1024, 1) }} KB · {{ $asset->uses ? 'Used by '.$asset->uses.' product(s)' : 'Unused' }}</small>
 <small>Uploaded {{ number_format($asset->original_bytes / 1024, 1) }} KB</small>
 @if ($selected)

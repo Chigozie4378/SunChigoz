@@ -12,7 +12,7 @@ final class PermissionCatalog
     public const PROTECTED = [
         'staff.create', 'staff.edit', 'staff.block', 'roles.assign',
         'roles.permissions.update', 'devices.approve', 'devices.revoke', 'branches.manage',
-        'catalogue.read', 'catalogue.manage',
+        'catalogue.read', 'catalogue.manage', 'purchases.read', 'purchases.manage',
     ];
 
     public static function workspaceGranted(bool $roleGrant, ?string $exception): bool

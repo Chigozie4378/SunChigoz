@@ -32,6 +32,9 @@ final readonly class WorkspaceNavigation
                 $links[] = ['id' => 'catalogue', 'label' => 'Product catalogue', 'href' => '/management/catalogue', 'group' => 'Business'];
                 $links[] = ['id' => 'gallery', 'label' => 'Media gallery', 'href' => '/management/gallery', 'group' => 'Business'];
             }
+            if ($allowed('purchases.read')) {
+                $links[] = ['id' => 'purchases', 'label' => 'Purchases & suppliers', 'href' => '/management/purchases', 'group' => 'Business'];
+            }
             if ($allowed('staff.create')) {
                 $links[] = ['id' => 'staff', 'label' => 'Employees', 'href' => '/management/staff', 'group' => 'Administration'];
             }
