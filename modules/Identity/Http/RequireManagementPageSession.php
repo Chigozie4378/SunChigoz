@@ -44,7 +44,8 @@ final readonly class RequireManagementPageSession
         }
         $response = $next($request);
         if ($presentation !== null && $response->getStatusCode() === 200 && str_starts_with((string) $response->headers->get('Content-Type'), 'text/html')) {
-            $response->headers->set('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+            $media = $request->is('management/gallery', 'management/catalogue') ? " img-src 'self'; media-src 'self'; connect-src 'self';" : '';
+            $response->headers->set('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none';".$media);
         }
 
         return $response;

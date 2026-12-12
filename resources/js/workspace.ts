@@ -14,6 +14,7 @@ export type Page = { id: string; label: string; href: string; group: string };
 const destinations: Record<string, string> = {
   overview: '/management/workspace',
   catalogue: '/management/catalogue',
+  gallery: '/management/gallery',
   staff: '/management/staff',
   access: '/management/access',
   branches: '/management/branches',

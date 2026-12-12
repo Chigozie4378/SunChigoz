@@ -6,6 +6,8 @@ import StorefrontTheme from './components/StorefrontTheme.vue';
 import WebAuthnReadiness from './components/WebAuthnReadiness.vue';
 import AdminTableFilter from './components/AdminTableFilter.vue';
 import { createAdminTableView, readPages } from './workspace';
+import './media-upload';
+import { mountLiveSearch, mountProductSections } from './live-search';
 
 export function mountManagementWorkspace(workspace: HTMLElement) {
   const csrf = workspace.querySelector<HTMLInputElement>('input[name="_token"]')?.value;
@@ -69,3 +71,8 @@ if (storefrontTheme) createApp(StorefrontTheme).mount(storefrontTheme);
 
 const webAuthnReadiness = document.querySelector<HTMLElement>('[data-scz-webauthn-readiness]');
 if (webAuthnReadiness) createApp(WebAuthnReadiness).mount(webAuthnReadiness);
+
+for (const form of document.querySelectorAll<HTMLFormElement>('form[data-scz-live-search]'))
+  mountLiveSearch(form);
+for (const form of document.querySelectorAll<HTMLFormElement>('form[data-scz-product-form]'))
+  mountProductSections(form);

@@ -25,6 +25,7 @@ use Modules\Identity\Domain\ManagementPageStatus;
 use Modules\Identity\Domain\PermissionCatalog;
 use Modules\Identity\Domain\Totp;
 use Modules\Identity\PublicApi\WorkspaceAccess;
+use Modules\Media\Application\Gallery;
 use Tests\Support\DeviceCertificateFixture;
 
 $step = 'bootstrap';
@@ -44,7 +45,7 @@ try {
         && $server->account === 'scz_test_app@localhost' && (int) $server->port === 3307
         && $server->ver === '8.4.13.1' && ($tls->Value ?? '') !== '');
     $step = 'empty isolated fixture';
-    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families'] as $table) {
+    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families', 'media_assets', 'cat_product_media'] as $table) {
         $fail(! $db->table($table)->exists());
     }
     $fail($db->table('iam_roles')->count() === 6 && $db->table('iam_permissions')->count() === 11);
@@ -238,7 +239,7 @@ try {
         $db->rollBack();
     }
     $step = 'fixture rollback';
-    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families'] as $table) {
+    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families', 'media_assets', 'cat_product_media'] as $table) {
         $fail(! $db->table($table)->exists());
     }
     $fail($db->table('iam_initialization')->where('id', 1)->whereNull('completed_at')->exists());
@@ -380,7 +381,7 @@ try {
         $directorMenu = $navigation->build($directorActor, $fp, $at + 31);
         $staffMenu = $navigation->build($staffActor, $fp, $at + 31);
         $fail($directorMenu !== null && $staffMenu !== null);
-        $fail(array_column($directorMenu['links'], 'id') === ['overview', 'catalogue', 'staff', 'access', 'branches', 'devices', 'account', 'sessions']);
+        $fail(array_column($directorMenu['links'], 'id') === ['overview', 'catalogue', 'gallery', 'staff', 'access', 'branches', 'devices', 'account', 'sessions']);
         $fail(array_column($staffMenu['links'], 'id') === ['overview', 'account', 'sessions']);
         $fail($navigation->build($directorActor, str_repeat('0', 64), $at + 31) === null);
         $navigationBranch = (int) $auth->device($fp, $at + 31)->branch_id;
@@ -575,6 +576,38 @@ try {
         $fail(is_array($saved) && $saved['message'] === '1 products imported successfully.');
         $fail($db->table('cat_products')->where('barcode', '000777')->exists());
         echo "PASS: standard units, master rename, independent families, private web content, CSV preview and atomic import rollback\n";
+        $step = 'media gallery usage and primary image lifecycle';
+        $gallery = $app->make(Gallery::class);
+        $mediaA = str_repeat('a', 32);
+        $mediaB = str_repeat('b', 32);
+        $mediaV = str_repeat('c', 32);
+        foreach ([$mediaA, $mediaB, $mediaV] as $index => $publicId) {
+            $db->table('media_assets')->insert(['public_id' => $publicId, 'digest' => hash('sha256', $publicId), 'kind' => $index === 2 ? 'video' : 'image', 'name' => 'Synthetic media '.$index, 'bytes' => 100, 'original_bytes' => 200, 'created_by' => $director->id, 'created_at' => $at]);
+        }
+        $fail($gallery->listing('', $fp, $at, '', '', '', '', '', 1) === null);
+        $fail($gallery->changeLink('', $fp, $at, $first->public_id, $mediaA, 'attach') === null);
+        $fail($gallery->changeLink($token, $fp, $at, $first->public_id, $mediaA, 'attach') === '');
+        $fail($gallery->changeLink($token, $fp, $at, $first->public_id, $mediaB, 'attach') === '');
+        $fail($gallery->changeLink($token, $fp, $at, $first->public_id, $mediaV, 'attach') === '');
+        $fail($gallery->changeLink($token, $fp, $at, $first->public_id, $mediaV, 'primary') !== '');
+        $fail($gallery->changeLink($token, $fp, $at, $first->public_id, $mediaB, 'primary') === '');
+        $fail($db->table('cat_product_media')->where('product_id', $first->id)->where('is_primary', true)->count() === 1);
+        $fail($gallery->changeLink($token, $fp, $at, $first->public_id, $mediaB, 'detach') === '');
+        $fail($db->table('cat_product_media')->where('product_id', $first->id)->where('is_primary', true)->count() === 1);
+        $otherProduct = $db->table('cat_products')->where('id', '<>', $first->id)->first();
+        $fail($gallery->changeLink($token, $fp, $at, $otherProduct->public_id, $mediaA, 'attach') === '');
+        $used = $gallery->listing($token, $fp, $at, '', 'used', '', '', $first->public_id, 1);
+        $unused = $gallery->listing($token, $fp, $at, '', 'unused', 'image', '', '', 1);
+        $fail(is_array($used) && $used['usedCount'] === 2 && $used['assets']->total() === 2 && count($used['attached']) === 2);
+        $fail(is_array($unused) && $unused['assets']->total() === 1 && $db->table('media_assets')->count() === 3);
+        $byCategory = $gallery->listing($token, $fp, $at, '', 'used', 'image', (string) $first->category_id, '', 1);
+        $fail(is_array($byCategory) && $byCategory['assets']->total() === 1);
+        $fail($gallery->asset('', $fp, $at, $mediaA) === null);
+        $fail($gallery->asset($token, $fp, $at, $mediaA) !== null);
+        $listed = $catalogue->listing($token, $fp, $at, 'Updated fixture panel');
+        $fail(is_array($listed) && $listed['products']->items()[0]->primary_media === $mediaA);
+        echo "PASS: private gallery reuse, usage counts, category filter, primary image and authorization\n";
+
         $db->table('iam_employee_permissions')->insert(['employee_id' => $director->id, 'branch_id' => $mainBranch, 'permission_code' => 'catalogue.read', 'effect' => 'deny']);
         $fail($catalogue->listing($token, $fp, $at) === null);
         $db->table('iam_employee_permissions')->where('employee_id', $director->id)->where('permission_code', 'catalogue.read')->delete();
@@ -583,13 +616,14 @@ try {
         $fail($catalogue->quickProducts($token, $fp, $at + 31, [$quick]) === null);
         $fail($catalogue->standardUnits($token, $fp, $at + 31) === null);
         $fail($catalogue->importProducts($token, $fp, $at + 31, $csv, true) === null);
+        $fail($gallery->changeLink($token, $fp, $at + 31, $first->public_id, $mediaA, 'detach') === null);
         echo "PASS: catalogue automatic codes, SKU, same-session writes without TOTP consumption, atomic grid rollback, unit defaults, versioned edit, audit, certificate and explicit deny checks\n";
 
     } finally {
         $db->rollBack();
     }
     $step = 'activation fixture rollback';
-    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families'] as $table) {
+    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families', 'media_assets', 'cat_product_media'] as $table) {
         $fail(! $db->table($table)->exists());
     }
     $fail($db->table('iam_initialization')->where('id', 1)->whereNull('completed_at')->exists());

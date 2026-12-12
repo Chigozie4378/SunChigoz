@@ -15,9 +15,9 @@ final readonly class Catalogue
     public function __construct(private CatalogueAccess $access) {}
 
     /** @return array<string, mixed>|null */
-    public function listing(string $token, string $fp, int $now, string $search = '', int $page = 1): ?array
+    public function listing(string $token, string $fp, int $now, string $search = '', int $page = 1, string $edit = ''): ?array
     {
-        return DB::transaction(function () use ($token, $fp, $now, $search, $page): ?array {
+        return DB::transaction(function () use ($token, $fp, $now, $search, $page, $edit): ?array {
             if ($this->access->authorize($token, $fp, $now) === null) {
                 return null;
             }
@@ -26,12 +26,13 @@ final readonly class Catalogue
                 ->leftJoin('cat_families as f', 'f.id', '=', 'p.family_id');
             if ($search !== '') {
                 $query->where(function ($q) use ($search): void {
-                    $q->where('p.name', 'like', '%'.$search.'%')->orWhere('p.sku', 'like', '%'.$search.'%')->orWhere('p.model', 'like', '%'.$search.'%')->orWhere('p.barcode', 'like', '%'.$search.'%')->orWhere('f.name', 'like', '%'.$search.'%');
+                    $q->where('p.name', 'like', '%'.$search.'%')->orWhere('p.sku', 'like', '%'.$search.'%')->orWhere('p.model', 'like', '%'.$search.'%')->orWhere('p.barcode', 'like', '%'.$search.'%')->orWhere('f.name', 'like', '%'.$search.'%')->orWhere('b.name', 'like', '%'.$search.'%')->orWhere('c.name', 'like', '%'.$search.'%');
                 });
             }
 
             return [
-                'products' => $query->orderBy('p.name')->orderBy('p.id')->paginate(25, ['p.*', 'c.name as category_name', 'b.name as brand_name', 'u.code as unit_code', 'f.name as family_name'], 'page', $page)->appends(['q' => $search]),
+                'products' => $query->select('p.*', 'c.name as category_name', 'b.name as brand_name', 'u.code as unit_code', 'f.name as family_name')->selectSub(DB::table('cat_product_media as l')->join('media_assets as m', 'm.id', '=', 'l.media_id')->whereColumn('l.product_id', 'p.id')->where('l.is_primary', true)->where('m.kind', 'image')->select('m.public_id')->limit(1), 'primary_media')->orderBy('p.name')->orderBy('p.id')->paginate(25, ['*'], 'page', $page)->appends(['q' => $search]),
+                'editing' => $edit === '' ? null : DB::table('cat_products')->where('public_id', $edit)->first(),
                 'categories' => DB::table('cat_categories')->orderBy('name')->get(),
                 'brands' => DB::table('cat_brands')->orderBy('name')->get(),
                 'units' => DB::table('cat_units')->orderBy('name')->get(),

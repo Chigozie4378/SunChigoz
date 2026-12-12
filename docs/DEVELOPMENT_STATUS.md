@@ -76,3 +76,5 @@ Operator reported all Batch 3A local gates passed and pushed commit 18385ea. New
 - SCZ-06B candidate: optional automatic codes/SKUs, ordinary catalogue writes using existing MFA session, quick-entry grid and purchase integration requirement. See architecture/SCZ-06B_QUICK_CATALOGUE.md. Local tests/CI/browser acceptance pending; no R0 closure.
 
 - SCZ-06C candidate: visible product entry, optional standard units, audited master renames, independently identified product families, private draft content, and bounded atomic CSV imports. Local/CI/browser acceptance pending. Media, public publication, multiple barcodes, delegation, archive guards and security closure remain open. See architecture/SCZ-06C_ADVANCED_CATALOGUE.md.
+
+- SCZ-06D candidate: private reusable media gallery, product associations and primary image, actual usage/category filters, WebP previews and optional bounded video processing, sectioned catalogue and debounced server search. See architecture/SCZ-06D_MEDIA_GALLERY.md. Public media, production video worker, other-module usage and security closure remain open.

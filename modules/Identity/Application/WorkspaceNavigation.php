@@ -30,6 +30,7 @@ final readonly class WorkspaceNavigation
             $allowed = static fn (string $permission): bool => in_array($permission, $grants, true) && ! in_array($permission, $denies, true);
             if ($allowed('catalogue.read')) {
                 $links[] = ['id' => 'catalogue', 'label' => 'Product catalogue', 'href' => '/management/catalogue', 'group' => 'Business'];
+                $links[] = ['id' => 'gallery', 'label' => 'Media gallery', 'href' => '/management/gallery', 'group' => 'Business'];
             }
             if ($allowed('staff.create')) {
                 $links[] = ['id' => 'staff', 'label' => 'Employees', 'href' => '/management/staff', 'group' => 'Administration'];

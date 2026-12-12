@@ -12,6 +12,7 @@ use Modules\Identity\Domain\PermissionCatalog;
 use Modules\Identity\IdentityServiceProvider;
 use Modules\Identity\PublicApi\CatalogueAccess;
 use Modules\Identity\PublicApi\WorkspaceAccess;
+use Modules\Media\MediaServiceProvider;
 use Modules\Organization\OrganizationServiceProvider;
 use Modules\Organization\PublicApi\Branches;
 use Modules\Platform\PlatformServiceProvider;
@@ -84,10 +85,24 @@ class AppServiceProvider extends ServiceProvider
                     'database/migrations/2026_12_11_000018_create_catalogue_units.php',
                     'database/migrations/2026_12_11_000019_create_catalogue_products.php',
                     'database/migrations/2026_12_11_000020_create_catalogue_events.php',
+                    'database/migrations/2026_12_11_000022_create_catalogue_families.php',
+                    'database/migrations/2026_12_11_000023_add_catalogue_draft_content.php',
+                    'database/migrations/2026_12_11_000025_create_catalogue_media_links.php',
                 ],
                 permissions: [],
                 events: [],
                 testOwner: 'Catalogue',
+            ),
+            new ModuleDefinition(
+                name: 'Media',
+                owner: 'Private reusable media assets and gallery',
+                provider: MediaServiceProvider::class,
+                dependencies: ['Identity', 'Catalogue'],
+                contracts: [],
+                migrations: ['database/migrations/2026_12_11_000024_create_media_assets.php'],
+                permissions: [],
+                events: [],
+                testOwner: 'Media',
             ),
         ]);
 
