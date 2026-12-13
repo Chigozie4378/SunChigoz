@@ -5,7 +5,7 @@ describe('purchase product lookup', () => {
   it('suggests the exact SKU, renders text safely and does not write a purchase', async () => {
     const form = document.createElement('form');
     form.innerHTML =
-      '<input data-scz-product-lookup list="purchase-fixture-list"><datalist id="purchase-fixture-list"></datalist><p data-scz-purchase-status></p>';
+      '<table><tbody data-scz-purchase-rows><tr data-scz-purchase-row><th></th><td><input data-scz-product-lookup data-scz-purchase-field="identifier" list="purchase-fixture-list"><datalist id="purchase-fixture-list"></datalist><input type="checkbox" data-scz-by-name checked></td><td><input data-scz-model list="fixture-models"><datalist id="fixture-models"></datalist></td><td><input data-scz-brand list="fixture-brands"><datalist id="fixture-brands"></datalist></td><td><input data-scz-purchase-field="quantity"></td><td><input data-scz-purchase-field="cost"></td><td data-scz-line-amount></td></tr></tbody></table><p data-scz-purchase-status></p>';
     document.body.append(form);
     const send = vi
       .fn<typeof fetch>()
@@ -80,6 +80,20 @@ describe('expandable purchase grid', () => {
       tax.dispatchEvent(new Event('input', { bubbles: true }));
       expect(form.querySelector('[data-scz-purchase-grand]')?.textContent).toBe('195.00');
       cost.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      expect((document.activeElement as HTMLInputElement).name).toBe('rows[1][cost]');
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }),
+      );
+      expect((document.activeElement as HTMLInputElement).name).toBe('rows[1][quantity]');
+      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+      expect((document.activeElement as HTMLInputElement).name).toBe('rows[0][quantity]');
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+      );
+      expect((document.activeElement as HTMLInputElement).name).toBe('rows[0][cost]');
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+      );
       expect((document.activeElement as HTMLInputElement).name).toBe('rows[1][cost]');
       first?.querySelector<HTMLButtonElement>('[data-scz-remove-row]')?.click();
       expect(count.value).toBe('10');

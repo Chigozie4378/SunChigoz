@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Catalogue\Application;
 
 use Illuminate\Support\Facades\DB;
+use Modules\Catalogue\Domain\CatalogueInput;
 use Modules\Catalogue\PublicApi\PurchaseProducts;
 use Modules\Identity\PublicApi\CatalogueAccess;
 use stdClass;
@@ -21,9 +22,10 @@ final readonly class DatabasePurchaseProducts implements PurchaseProducts
             }
 
             return [
-                'categories' => array_values(DB::table('cat_categories')->orderBy('name')->get(['id', 'name'])->all()),
+                'categories' => array_values(DB::table('cat_categories')->orderBy('name')->get(['id', 'name', 'kind'])->all()),
                 'brands' => array_values(DB::table('cat_brands')->orderBy('name')->get(['id', 'name'])->all()),
                 'units' => array_values(DB::table('cat_units')->orderBy('name')->get(['id', 'name', 'code'])->all()),
+                'attributeTypes' => CatalogueInput::ATTRIBUTES,
             ];
         }, 3);
     }
@@ -48,6 +50,35 @@ final readonly class DatabasePurchaseProducts implements PurchaseProducts
         }
         $product = $matches->first();
         if ($product === null) {
+            return null;
+        }
+        $product->unit_code = DB::table('cat_units')->where('id', $product->purchase_unit_id)->value('code');
+
+        return $product;
+    }
+
+    public function resolveIdentity(string $name, string $model, string $brand): ?stdClass
+    {
+        $brandId = null;
+        if ($brand !== '') {
+            $brands = DB::table('cat_brands')->where('name', $brand)->limit(2)->get(['id']);
+            if ($brands->count() !== 1) {
+                return null;
+            }
+            $brandRow = $brands->first();
+            if ($brandRow === null) {
+                return null;
+            }
+            $brandId = (int) $brandRow->id;
+        }
+        $key = CatalogueInput::duplicateKey($name, $model === '' ? null : $model, $brandId);
+        // Include inactive/service identities when detecting ambiguity; never reuse them as stock.
+        $matches = DB::table('cat_products')->where('identity_key', $key)->orderBy('id')->limit(2)->lockForUpdate()->get();
+        if ($matches->count() !== 1) {
+            return null;
+        }
+        $product = $matches->first();
+        if ($product === null || ! $product->active || $product->type !== 'stock') {
             return null;
         }
         $product->unit_code = DB::table('cat_units')->where('id', $product->purchase_unit_id)->value('code');

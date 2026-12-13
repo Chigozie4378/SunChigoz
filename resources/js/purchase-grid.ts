@@ -34,12 +34,19 @@ function money(cents: bigint): string {
   return `${(cents / 100n).toLocaleString('en-NG')}.${String(cents % 100n).padStart(2, '0')}`;
 }
 
-type Lookup = { generation: number; timer?: ReturnType<typeof setTimeout>; controller?: AbortController };
+type ProductMatch = { sku: string; name: string; model: string; brand: string; unit: string };
+type Lookup = {
+  matches?: ProductMatch[];
+  generation: number;
+  timer?: ReturnType<typeof setTimeout>;
+  controller?: AbortController;
+};
 
 export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fetch): void {
   const status = form.querySelector<HTMLElement>('[data-scz-purchase-status]');
   if (!status) return;
   const lookup = new WeakMap<HTMLInputElement, Lookup>();
+  const identityHints = form.querySelector<HTMLInputElement>('[data-scz-identity-hints]');
   const body = form.querySelector<HTMLTableSectionElement>('[data-scz-purchase-rows]');
   const template = form.querySelector<HTMLTemplateElement>('[data-scz-row-template]');
   const rowCount = form.querySelector<HTMLInputElement>('[data-scz-row-count]');
@@ -63,6 +70,72 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
     Array.from(body?.querySelectorAll<HTMLTableRowElement>('[data-scz-purchase-row]') ?? []);
   const cells = (row: HTMLTableRowElement): HTMLInputElement[] =>
     Array.from(row.querySelectorAll<HTMLInputElement>('[data-scz-purchase-field]'));
+  const modelInput = (row: HTMLTableRowElement) => row.querySelector<HTMLInputElement>('[data-scz-model]');
+  const brandInput = (row: HTMLTableRowElement) => row.querySelector<HTMLInputElement>('[data-scz-brand]');
+  const nameMode = (row: HTMLTableRowElement) => row.querySelector<HTMLInputElement>('[data-scz-by-name]');
+  const navCells = (row: HTMLTableRowElement): HTMLInputElement[] =>
+    Array.from(
+      row.querySelectorAll<HTMLInputElement>('[data-scz-purchase-field], [data-scz-model], [data-scz-brand]'),
+    ).filter((input) => !input.disabled);
+  const normalize = (value: string) => value.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+
+  function updateHints(): void {
+    if (!identityHints) return;
+    identityHints.value = JSON.stringify(
+      rows().map((row) => ({
+        model: modelInput(row)?.value ?? '',
+        brand: brandInput(row)?.value ?? '',
+        by_name: nameMode(row)?.checked ?? false,
+      })),
+    );
+  }
+
+  function selectSku(row: HTMLTableRowElement): void {
+    const mode = nameMode(row);
+    const model = modelInput(row);
+    const brand = brandInput(row);
+    if (mode) mode.checked = false;
+    if (model) model.value = '';
+    if (brand) brand.value = '';
+    updateHints();
+  }
+
+  function hintLists(row: HTMLTableRowElement, matches: ProductMatch[]): void {
+    const product = cells(row)[0];
+    if (!product) return;
+    const candidates = matches.filter((item) => normalize(item.name) === normalize(product.value));
+    const model = modelInput(row);
+    const modelValue = normalize(model?.value ?? '');
+    const selected = modelValue
+      ? candidates.filter((item) => normalize(item.model) === modelValue)
+      : candidates;
+    for (const [list, values] of [
+      [model?.list, candidates.map((item) => item.model)],
+      [brandInput(row)?.list, selected.map((item) => item.brand)],
+    ] as const) {
+      if (!list) continue;
+      list.replaceChildren();
+      for (const value of new Set(values.filter(Boolean))) {
+        const option = document.createElement('option');
+        option.value = value;
+        list.append(option);
+      }
+    }
+  }
+
+  function showAttributes(): void {
+    const category = productForm?.querySelector<HTMLSelectElement>('[name=category]');
+    const kind = category?.selectedOptions[0]?.dataset.categoryKind;
+    productForm
+      ?.querySelectorAll<HTMLFieldSetElement>('[data-scz-purchase-attributes]')
+      .forEach((fieldset) => {
+        const active = fieldset.dataset.sczPurchaseAttributes === kind;
+        fieldset.hidden = !active;
+        fieldset.disabled = !active;
+      });
+  }
+  productForm?.querySelector('[name=category]')?.addEventListener('change', showAttributes);
+  form.addEventListener('submit', updateHints);
 
   function update(): void {
     let sum = 0n;
@@ -78,6 +151,7 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
       if (!blank && cents === null) incomplete = true;
       if (cents !== null) sum += cents;
     }
+    updateHints();
     const overflow = sum > MAX_CENTS;
     if (subtotal) subtotal.textContent = incomplete || overflow ? '—' : money(sum);
     const total =
@@ -109,6 +183,8 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
         );
       });
       // Keep datalist identity stable while other rows are removed/reordered.
+      for (const input of [modelInput(row), brandInput(row), nameMode(row)])
+        if (input) input.disabled = false;
       const create = row.querySelector<HTMLButtonElement>('[data-scz-create-product]');
       if (create && dialog && productForm && typeof dialog.showModal === 'function') create.hidden = false;
       const remove = row.querySelector<HTMLButtonElement>('[data-scz-remove-row]');
@@ -141,8 +217,19 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
       const input = row.querySelector<HTMLInputElement>('[data-scz-product-lookup]');
       const list = row.querySelector('datalist');
       if (!input || !list) break;
-      list.id = `purchase-products-added-${nextId++}`;
+      const id = nextId++;
+      list.id = `purchase-products-added-${id}`;
       input.setAttribute('list', list.id);
+      for (const [field, selector, prefix] of [
+        [modelInput(row), '[data-scz-model-list]', 'models'],
+        [brandInput(row), '[data-scz-brand-list]', 'brands'],
+      ] as const) {
+        const hints = row.querySelector<HTMLDataListElement>(selector);
+        if (field && hints) {
+          hints.id = `purchase-${prefix}-added-${id}`;
+          field.setAttribute('list', hints.id);
+        }
+      }
       body.append(row);
       first ??= row;
     }
@@ -163,7 +250,25 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
       if (!row || !dialog || !productForm || creating) return;
       productTarget = cells(row)[0];
       productForm.reset();
+      const name = productForm.querySelector<HTMLInputElement>('[name=name]');
+      const model = productForm.querySelector<HTMLInputElement>('[name=model]');
+      const brand = productForm.querySelector<HTMLSelectElement>('[name=brand]');
+      const mode = nameMode(row);
+      const typedBrand = brandInput(row)?.value.trim() ?? '';
+      if (name && mode?.checked) name.value = productTarget?.value ?? '';
+      if (model && mode?.checked) model.value = modelInput(row)?.value ?? '';
+      if (brand) brand.required = typedBrand !== '';
       if (productStatus) productStatus.textContent = '';
+      if (brand && typedBrand) {
+        const matches = Array.from(brand.options).filter(
+          (option) => normalize(option.textContent ?? '') === normalize(typedBrand),
+        );
+        if (matches.length === 1 && matches[0]) brand.value = matches[0].value;
+        else if (productStatus)
+          productStatus.textContent =
+            'Manufacturer not uniquely registered. Select the correct brand or register it in Catalogue before creating.';
+      }
+      showAttributes();
       dialog.showModal();
       return;
     }
@@ -191,24 +296,40 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
     if (!row) return;
     const current = rows();
     let rowIndex = current.indexOf(row);
-    let column = cells(row).indexOf(input);
+    let column = navCells(row).indexOf(input);
     if (rowIndex < 0 || column < 0) return;
-    if (event.key === 'Enter' && column > 0) rowIndex += event.shiftKey ? -1 : 1;
-    else if (event.altKey && event.key === 'ArrowDown') rowIndex++;
-    else if (event.altKey && event.key === 'ArrowUp') rowIndex--;
-    else if (event.altKey && event.key === 'ArrowRight') column++;
-    else if (event.altKey && event.key === 'ArrowLeft') column--;
+    if (event.ctrlKey || event.metaKey || (event.shiftKey && event.key.startsWith('Arrow'))) return;
+    if (
+      event.key === 'Enter' &&
+      input.matches('[data-scz-purchase-field="quantity"], [data-scz-purchase-field="cost"]')
+    )
+      rowIndex += event.shiftKey ? -1 : 1;
+    else if (event.key === 'ArrowDown') rowIndex++;
+    else if (event.key === 'ArrowUp') rowIndex--;
+    else if (event.key === 'ArrowRight') column++;
+    else if (event.key === 'ArrowLeft') column--;
     else return;
     event.preventDefault();
-    if (rowIndex === current.length && column >= 0 && column < FIELDS.length) append(1);
+    if (rowIndex === current.length && column >= 0 && column < navCells(row).length) append(1);
     const next = rows()[rowIndex];
-    if (next) cells(next)[column]?.focus();
+    if (next) navCells(next)[column]?.focus();
   });
 
   form.addEventListener('input', (event) => {
     update();
     const input = event.target;
-    if (!(input instanceof HTMLInputElement) || !input.matches('[data-scz-product-lookup]')) return;
+    if (!(input instanceof HTMLInputElement)) return;
+    const row = input.closest<HTMLTableRowElement>('[data-scz-purchase-row]');
+    if (!row) return;
+    if (input.matches('[data-scz-model], [data-scz-brand]')) {
+      const mode = nameMode(row);
+      if (mode) mode.checked = true;
+      const product = cells(row)[0];
+      if (product) hintLists(row, lookup.get(product)?.matches ?? []);
+      updateHints();
+      return;
+    }
+    if (!input.matches('[data-scz-product-lookup]')) return;
     const list = input.list;
     if (!list) return;
     const state = lookup.get(input) ?? { generation: 0 };
@@ -216,8 +337,15 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
     const generation = ++state.generation;
     if (state.timer !== undefined) clearTimeout(state.timer);
     state.controller?.abort();
-    list.replaceChildren();
     const query = input.value.trim();
+    if (state.matches?.some((match) => match.sku === query)) selectSku(row);
+    else if (state.matches?.some((match) => normalize(match.name) === normalize(query))) {
+      const mode = nameMode(row);
+      if (mode) mode.checked = true;
+    }
+    updateHints();
+    list.replaceChildren();
+    hintLists(row, state.matches ?? []);
     if (query.length < 2) return;
     state.timer = setTimeout(() => {
       state.controller = new AbortController();
@@ -245,6 +373,7 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
       const items: unknown = await response.json();
       if (state.generation !== generation || signal.aborted || !form.contains(input)) return;
       if (!Array.isArray(items)) throw new Error('Invalid product search');
+      const matches: ProductMatch[] = [];
       for (const item of items.slice(0, 15) as unknown[]) {
         if (
           !item ||
@@ -255,6 +384,13 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
           typeof item.name !== 'string'
         )
           continue;
+        matches.push({
+          sku: item.sku,
+          name: item.name,
+          model: 'model' in item && typeof item.model === 'string' ? item.model : '',
+          brand: 'brand' in item && typeof item.brand === 'string' ? item.brand : '',
+          unit: 'unit' in item && typeof item.unit === 'string' ? item.unit : '',
+        });
         const option = document.createElement('option');
         option.value = item.sku;
         option.label = [
@@ -267,9 +403,20 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
           .join(' · ');
         list.append(option);
       }
+      state.matches = matches;
+      const row = input.closest<HTMLTableRowElement>('[data-scz-purchase-row]');
+      if (row && nameMode(row)) {
+        for (const name of new Set(matches.map((match) => match.name))) {
+          const option = document.createElement('option');
+          option.value = name;
+          option.label = 'Match by name (model/manufacturer optional)';
+          list.append(option);
+        }
+        hintLists(row, matches);
+      }
       status!.textContent = list.children.length
-        ? 'Choose the exact product SKU from the suggestions.'
-        : 'No matching active stock products. Create new products in Catalogue first.';
+        ? 'Choose an exact SKU, or enter the exact name and model/manufacturer.'
+        : 'No matching active stock products. Use Details / new to create one.';
     } catch {
       if (!signal.aborted && state.generation === generation && form.contains(input))
         status!.textContent = 'Search unavailable. Check your session or enter the exact SKU.';
@@ -318,6 +465,8 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
         throw new Error('Product not confirmed');
       if (form.contains(target)) {
         target.value = result.sku;
+        const row = target.closest<HTMLTableRowElement>('[data-scz-purchase-row]');
+        if (row) selectSku(row);
         target.dispatchEvent(new Event('input', { bubbles: true }));
         if (status) status.textContent = `Catalogue product ${result.sku} created and selected.`;
       }

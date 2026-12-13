@@ -42,9 +42,23 @@ final readonly class Purchases
                 $grandTotal = null;
             }
 
+            $activeGroup = $groupFilter === '' ? null : DB::table('pur_groups')->where('branch_id', $actor->branch_id)->where('public_id', $groupFilter)->first();
+            $expenses = $activeGroup === null ? collect() : DB::table('pur_group_expenses')->where('group_id', $activeGroup->id)->orderBy('id')->get();
+            try {
+                $expenseTotal = PurchaseInput::total($expenses->map(static fn ($expense): string => (string) $expense->amount)->all());
+            } catch (InvalidArgumentException) {
+                $expenseTotal = null;
+            }
+
             return [
+                'activeGroup' => $activeGroup,
+                'expenses' => $expenses,
+                'expenseTotal' => $expenseTotal,
+                'expenseKey' => bin2hex(random_bytes(16)),
+                'receiptReview' => $selected === null ? null : DB::table('pur_receipt_reviews')->where('draft_id', $selected->id)->first(),
                 'suppliers' => DB::table('pur_suppliers')->orderBy('name')->get(),
                 'groups' => DB::table('pur_groups')->where('branch_id', $actor->branch_id)->orderByDesc('id')->get(),
+                'groupCounts' => DB::table('pur_drafts')->where('branch_id', $actor->branch_id)->whereNotNull('group_id')->select('group_id')->selectRaw('COUNT(*) AS receipt_count')->groupBy('group_id')->pluck('receipt_count', 'group_id'),
                 'warehouses' => $this->branches->warehouses((int) $actor->branch_id),
                 'groupKey' => bin2hex(random_bytes(16)),
                 'productCreation' => $this->access->authorize($token, $fp, $now, true) === null ? null : $this->products->creationOptions($token, $fp, $now),
@@ -148,6 +162,81 @@ final readonly class Purchases
     }
 
     /** @param array<string, mixed> $data */
+    public function expense(string $token, string $fp, int $now, string $groupPublicId, array $data): ?string
+    {
+        return DB::transaction(function () use ($token, $fp, $now, $groupPublicId, $data): ?string {
+            $actor = $this->access->authorize($token, $fp, $now, true);
+            if ($actor === null) {
+                return null;
+            }
+            $group = DB::table('pur_groups')->where('branch_id', $actor->branch_id)->where('public_id', $groupPublicId)->lockForUpdate()->first();
+            if ($group === null) {
+                return 'Purchase folder is unavailable in this branch.';
+            }
+            try {
+                $kind = PurchaseInput::text($data['kind'] ?? null, 20);
+                $description = PurchaseInput::text($data['description'] ?? null, 240);
+                $amount = PurchaseInput::money($data['amount'] ?? null);
+                $key = PurchaseInput::text($data['request_key'] ?? null, 32);
+                if (! in_array($kind, ['transport', 'other'], true) || $amount === '0.00' || ! preg_match('/^[a-f0-9]{32}$/D', $key)) {
+                    throw new InvalidArgumentException('Select an expense type, enter a positive amount and reload if the request expired.');
+                }
+                $values = ['kind' => $kind, 'description' => $description, 'amount' => $amount];
+                $digest = hash('sha256', json_encode($values, JSON_THROW_ON_ERROR));
+                $prior = DB::table('pur_group_expenses')->where('group_id', $group->id)->where('request_key', $key)->first();
+                if ($prior !== null) {
+                    return $prior->request_digest === $digest ? '' : 'This expense request has different data. Reload and review.';
+                }
+                $amounts = DB::table('pur_group_expenses')->where('group_id', $group->id)->pluck('amount')->map(static fn ($value): string => (string) $value)->all();
+                PurchaseInput::total([...$amounts, $amount]);
+            } catch (InvalidArgumentException $e) {
+                return $e->getMessage();
+            }
+            $id = DB::table('pur_group_expenses')->insertGetId($values + ['group_id' => $group->id, 'request_key' => $key, 'request_digest' => $digest, 'created_by' => $actor->employee_id, 'created_at' => $now]);
+            $this->audit($actor, 'purchase_expense', $id, 'create', null, $values + ['group_id' => $group->id], $now);
+
+            return '';
+        }, 3);
+    }
+
+    /** @param array<string, mixed> $data */
+    public function reviewReceipt(string $token, string $fp, int $now, string $publicId, array $data): ?string
+    {
+        return DB::transaction(function () use ($token, $fp, $now, $publicId, $data): ?string {
+            $actor = $this->access->authorize($token, $fp, $now, true);
+            if ($actor === null) {
+                return null;
+            }
+            $draft = DB::table('pur_drafts')->where('branch_id', $actor->branch_id)->where('public_id', $publicId)->lockForUpdate()->first();
+            if ($draft === null || $draft->status !== 'draft' || (string) $draft->version !== ($data['version'] ?? null)) {
+                return 'Receipt changed or is already locked. Reload and review.';
+            }
+            try {
+                $physical = PurchaseInput::money(PurchaseInput::text($data['physical_total'] ?? null, 20));
+                $amounts = DB::table('pur_draft_lines')->where('draft_id', $draft->id)->pluck('billed_amount')->map(static fn ($value): string => (string) $value)->all();
+                $calculated = PurchaseInput::grandTotal(PurchaseInput::total($amounts), (string) $draft->discount_amount, (string) $draft->tax_amount);
+                $mismatch = $physical !== $calculated;
+                $reason = PurchaseInput::text($data['reason'] ?? null, 240, true);
+                if ($mismatch && (($data['supplier_error'] ?? '') !== 'yes' || $reason === '')) {
+                    return 'Physical total differs from the calculated total (₦'.$calculated.'). Cross-check the items, quantities and prices. Confirm supplier error with a reason only after review.';
+                }
+                if (($data['confirm'] ?? '') !== 'yes') {
+                    return 'Confirm that the receipt has been cross-checked and should be locked.';
+                }
+            } catch (InvalidArgumentException $e) {
+                return $e->getMessage();
+            }
+            $status = $mismatch ? 'supplier_error' : 'verified';
+            $values = ['calculated_total' => $calculated, 'physical_total' => $physical, 'outcome' => $status, 'reason' => $reason === '' ? null : $reason, 'reviewed_by' => $actor->employee_id, 'reviewed_at' => $now];
+            DB::table('pur_receipt_reviews')->insert($values + ['draft_id' => $draft->id]);
+            DB::table('pur_drafts')->where('id', $draft->id)->update(['status' => $status, 'version' => (int) $draft->version + 1]);
+            $this->audit($actor, 'purchase_draft', (int) $draft->id, 'verify', (array) $draft, $values + ['status' => $status], $now);
+
+            return '';
+        }, 3);
+    }
+
+    /** @param array<string, mixed> $data */
     public function cancel(string $token, string $fp, int $now, string $publicId, array $data): ?string
     {
         return DB::transaction(function () use ($token, $fp, $now, $publicId, $data): ?string {
@@ -199,7 +288,7 @@ final readonly class Purchases
                 if (array_key_exists('row_count', $data)) {
                     PurchaseInput::checkRowCount($data['rows'] ?? null, $data['row_count']);
                 }
-                $rows = PurchaseInput::rows($data['rows'] ?? null);
+                $rows = PurchaseInput::rows($data['rows'] ?? null, $data['identity_hints'] ?? null);
                 $legacyDigest = hash('sha256', json_encode([$supplierId, $reference, $rows], JSON_THROW_ON_ERROR));
                 $digest = hash('sha256', json_encode([$supplierId, $reference, $rows, $date, $discount, $tax, $groupKey], JSON_THROW_ON_ERROR));
                 $prior = DB::table('pur_drafts')->where('branch_id', $actor->branch_id)->where('request_key', $key)->first();
@@ -229,9 +318,11 @@ final readonly class Purchases
                 $lines = [];
                 $seen = [];
                 foreach ($rows as $row) {
-                    $product = $this->products->resolve($row['identifier']);
+                    $product = ($row['by_name'] ?? false)
+                        ? $this->products->resolveIdentity($row['identifier'], $row['model'] ?? '', $row['brand'] ?? '')
+                        : $this->products->resolve($row['identifier']);
                     if ($product === null) {
-                        throw new InvalidArgumentException('Unknown, ambiguous or inactive stock product. Choose its exact SKU.');
+                        throw new InvalidArgumentException('Unknown, ambiguous or inactive product. Choose an exact SKU, enter an exact name/model/manufacturer, or use More details to create it.');
                     }
                     if (isset($seen[$product->id])) {
                         throw new InvalidArgumentException('Combine duplicate product lines in this draft grid.');

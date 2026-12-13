@@ -84,3 +84,6 @@ Operator reported all Batch 3A local gates passed and pushed commit 18385ea. New
 - SCZ-07B.1 candidate: expandable purchase draft grid, exact billed subtotal, bounded rejected form recovery and supplier draft-history filter. The 165-entry living register records unaccepted requirements and the consignment workflow (07B.2/07C) explicitly; no new release gate acceptance, no stock/finance posting. See `docs/architecture/SCZ-07B1_PURCHASE_GRID.md` and `docs/IMPLEMENTATION_TRACKER.md`.
 
 - SCZ-07B.2 candidate: consignment/warehouse selection, nullable invoice references and dates, invoice-level adjustments, versioned edit/cancel and Catalogue-owned inline product creation. Earlier drafts are preserved as standalone; full local/CI/browser acceptance and all posting/security gates remain open. See `docs/architecture/SCZ-07B2_PURCHASE_WORKFLOW.md`.
+
+## SCZ-07C.1 candidate (2026-12-13)
+Exact baseline ac9c983; folder-based consignments, name/model/manufacturer matching and specification-aware product creation, four-arrow grid navigation, physical invoice review and shared expense records. No stock, payment, price or accounting posting. 07C.2 receiving/finalization/reopening and 08/09/20 owner workflows remain open; full local/CI/browser acceptance required. See architecture/SCZ-07C1_PURCHASE_REVIEW.md.

@@ -46,7 +46,7 @@ try {
         && $server->account === 'scz_test_app@localhost' && (int) $server->port === 3307
         && $server->ver === '8.4.13.1' && ($tls->Value ?? '') !== '');
     $step = 'empty isolated fixture';
-    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families', 'media_assets', 'cat_product_media', 'pur_suppliers', 'pur_drafts', 'pur_draft_lines', 'pur_events', 'pur_groups'] as $table) {
+    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families', 'media_assets', 'cat_product_media', 'pur_suppliers', 'pur_drafts', 'pur_draft_lines', 'pur_events', 'pur_groups', 'pur_receipt_reviews', 'pur_group_expenses'] as $table) {
         $fail(! $db->table($table)->exists());
     }
     $fail($db->table('iam_roles')->count() === 6 && $db->table('iam_permissions')->count() === 13);
@@ -240,7 +240,7 @@ try {
         $db->rollBack();
     }
     $step = 'fixture rollback';
-    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families', 'media_assets', 'cat_product_media', 'pur_suppliers', 'pur_drafts', 'pur_draft_lines', 'pur_events', 'pur_groups'] as $table) {
+    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families', 'media_assets', 'cat_product_media', 'pur_suppliers', 'pur_drafts', 'pur_draft_lines', 'pur_events', 'pur_groups', 'pur_receipt_reviews', 'pur_group_expenses'] as $table) {
         $fail(! $db->table($table)->exists());
     }
     $fail($db->table('iam_initialization')->where('id', 1)->whereNull('completed_at')->exists());
@@ -683,6 +683,25 @@ try {
         $fail($purchases->draft($token, $fp, $at, array_replace($edit, ['version' => '3']), $receipt->public_id) !== '');
         $fail($db->table('pur_drafts')->where('id', $receipt->id)->value('status') === 'cancelled' && $db->table('pur_draft_lines')->where('draft_id', $receipt->id)->count() === 1);
         $fail($db->table('pur_events')->where('entity_id', $receipt->id)->where('entity_type', 'purchase_draft')->where('action', 'edit')->whereNotNull('before_state')->exists());
+        $step = 'folder expenses and physical invoice review';
+        $expense = ['kind' => 'transport', 'description' => 'Fixture transport', 'amount' => '250.50', 'request_key' => str_repeat('a', 32)];
+        $fail($purchases->expense('', $fp, $at, $group->public_id, $expense) === null);
+        $fail($purchases->expense($token, $fp, $at, str_repeat('f', 32), $expense) !== '');
+        $fail($purchases->expense($token, $fp, $at, $group->public_id, $expense) === '');
+        $fail($purchases->expense($token, $fp, $at, $group->public_id, $expense) === '' && $db->table('pur_group_expenses')->count() === 1);
+        $fail($purchases->expense($token, $fp, $at, $group->public_id, array_replace($expense, ['amount' => '1.00'])) !== '');
+        $folder = $purchases->listing($token, $fp, $at, '', '', $group->public_id);
+        $fail(is_array($folder) && $folder['expenseTotal'] === '250.50');
+        $review = ['version' => '1', 'physical_total' => '101.00', 'confirm' => 'yes'];
+        $fail($purchases->reviewReceipt('', $fp, $at, $selectedDraft->public_id, $review) === null);
+        $fail($purchases->reviewReceipt($token, $fp, $at, $selectedDraft->public_id, $review) !== '' && ! $db->table('pur_receipt_reviews')->exists());
+        $fail($purchases->reviewReceipt($token, $fp, $at, $selectedDraft->public_id, $review + ['supplier_error' => 'yes', 'reason' => 'Fixture confirmed supplier error']) === '');
+        $fail($db->table('pur_drafts')->where('id', $selectedDraft->id)->value('status') === 'supplier_error');
+        $fail($purchases->cancel($token, $fp, $at, $selectedDraft->public_id, ['version' => '2', 'reason' => 'Locked']) !== '');
+        $exactReceipt = $db->table('pur_drafts')->where('request_key', str_repeat('d', 32))->first();
+        $fail($exactReceipt !== null);
+        $fail($purchases->reviewReceipt($token, $fp, $at, $exactReceipt->public_id, ['version' => '1', 'physical_total' => '105.25', 'confirm' => 'yes']) === '');
+        $fail($db->table('pur_receipt_reviews')->where('draft_id', $exactReceipt->id)->value('outcome') === 'verified');
         $step = 'inline catalogue creation';
         $inline = array_replace($product, ['name' => 'Inline fixture panel', 'model' => 'INLINE', 'sku' => '', 'barcode' => '']);
         $fail($purchases->createProduct('', $fp, $at, $inline) === null);
@@ -690,6 +709,15 @@ try {
         $fail(is_array($created) && $created['message'] === '' && is_string($created['sku']) && str_starts_with($created['sku'], 'SCZ-'));
         $created = $purchases->createProduct($token, $fp, $at, array_replace($inline, ['name' => 'Custom inline fixture', 'sku' => 'INLINE-CUSTOM']));
         $fail(is_array($created) && $created['sku'] === 'INLINE-CUSTOM');
+        $step = 'exact purchase product identity matching';
+        $identityProduct = $db->table('cat_products')->where('sku', 'INLINE-CUSTOM')->first();
+        $fail($identityProduct !== null);
+        $identityBrand = $identityProduct->brand_id === null ? '' : (string) $db->table('cat_brands')->where('id', $identityProduct->brand_id)->value('name');
+        $identityDraft = array_replace($draftInput, ['reference' => 'IDENTITY-FIXTURE', 'request_key' => str_repeat('1', 32), 'rows' => [['identifier' => $identityProduct->name, 'quantity' => '1', 'cost' => '100.125']], 'identity_hints' => json_encode([['model' => (string) $identityProduct->model, 'brand' => $identityBrand, 'by_name' => true]], JSON_THROW_ON_ERROR)]);
+        $fail($purchases->draft($token, $fp, $at, array_replace($identityDraft, ['identity_hints' => '[{"model":"WRONG-MODEL","brand":"","by_name":true}]'])) !== '');
+        $fail($purchases->draft($token, $fp, $at, $identityDraft) === '');
+        $identitySaved = $db->table('pur_drafts')->where('request_key', str_repeat('1', 32))->first();
+        $fail($identitySaved !== null && (int) $db->table('pur_draft_lines')->where('draft_id', $identitySaved->id)->value('product_id') === (int) $identityProduct->id);
         $db->table('iam_employee_permissions')->insert(['employee_id' => $director->id, 'branch_id' => $mainBranch, 'permission_code' => 'purchases.manage', 'effect' => 'deny']);
         $fail($purchases->draft($token, $fp, $at, $draftInput) === null);
         $fail($purchases->createProduct($token, $fp, $at, $inline) === null);
@@ -715,7 +743,7 @@ try {
         $db->rollBack();
     }
     $step = 'activation fixture rollback';
-    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families', 'media_assets', 'cat_product_media', 'pur_suppliers', 'pur_drafts', 'pur_draft_lines', 'pur_events', 'pur_groups'] as $table) {
+    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families', 'media_assets', 'cat_product_media', 'pur_suppliers', 'pur_drafts', 'pur_draft_lines', 'pur_events', 'pur_groups', 'pur_receipt_reviews', 'pur_group_expenses'] as $table) {
         $fail(! $db->table($table)->exists());
     }
     $fail($db->table('iam_initialization')->where('id', 1)->whereNull('completed_at')->exists());

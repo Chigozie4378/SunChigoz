@@ -1,0 +1,10 @@
+<tr data-scz-purchase-row>
+<th scope="row">{{ $rowTemplate ? '' : $rowIndex + 1 }}</th>
+<td><input data-scz-purchase-field="identifier" @unless($rowTemplate) name="rows[{{ $rowIndex }}][identifier]" @endunless value="{{ $rowData['identifier'] ?? '' }}" aria-label="Product name or SKU" maxlength="160" autocomplete="off" data-scz-product-lookup list="purchase-products-{{ $rowIndex }}"><datalist id="purchase-products-{{ $rowIndex }}"></datalist>
+<label class="scz-match-mode"><input type="checkbox" data-scz-by-name disabled @checked($rowData['by_name'] ?? empty($rowData['identifier']))> Match by name</label></td>
+<td><input data-scz-model disabled value="{{ $rowData['model'] ?? '' }}" aria-label="Model" maxlength="120" autocomplete="off" list="purchase-models-{{ $rowIndex }}"><datalist id="purchase-models-{{ $rowIndex }}" data-scz-model-list></datalist></td>
+<td><input data-scz-brand disabled value="{{ $rowData['brand'] ?? '' }}" aria-label="Manufacturer or brand" maxlength="120" autocomplete="off" list="purchase-brands-{{ $rowIndex }}"><datalist id="purchase-brands-{{ $rowIndex }}" data-scz-brand-list></datalist></td>
+<td><input data-scz-purchase-field="quantity" @unless($rowTemplate) name="rows[{{ $rowIndex }}][quantity]" @endunless value="{{ $rowData['quantity'] ?? '' }}" aria-label="Billed quantity" maxlength="20" inputmode="decimal"></td>
+<td><input data-scz-purchase-field="cost" @unless($rowTemplate) name="rows[{{ $rowIndex }}][cost]" @endunless value="{{ $rowData['cost'] ?? '' }}" aria-label="Purchased unit price" maxlength="20" inputmode="decimal"></td>
+<td data-scz-line-amount>—</td><td><div class="scz-row-actions">@if ($productCreation !== null)<button type="button" data-scz-create-product hidden title="More details / create product" aria-label="More details or create product"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v1"/></svg> Details / new</button>@endif <button type="button" data-scz-remove-row hidden>Remove</button></div></td>
+</tr>

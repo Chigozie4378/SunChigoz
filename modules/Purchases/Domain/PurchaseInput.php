@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Modules\Purchases\Domain;
 
 use InvalidArgumentException;
+use JsonException;
 
 final class PurchaseInput
 {
@@ -181,27 +182,63 @@ final class PurchaseInput
         }
     }
 
-    /** @return list<array{identifier: string, quantity: string, cost: string}> */
-    public static function rows(mixed $rows): array
+    /** @return list<array{model: string, brand: string, by_name: bool}> */
+    public static function identityHints(mixed $raw, int $count): array
+    {
+        if ($raw === null || $raw === '') {
+            return [];
+        }
+        if (! is_string($raw) || strlen($raw) > 400000) {
+            throw new InvalidArgumentException('Invalid product identity fields.');
+        }
+        try {
+            $decoded = json_decode($raw, true, 8, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            throw new InvalidArgumentException('Invalid product identity fields.');
+        }
+        if (! is_array($decoded) || ! array_is_list($decoded) || count($decoded) !== $count || $count > self::MAX_ROWS) {
+            throw new InvalidArgumentException('Incomplete product identity fields. No draft was saved.');
+        }
+        $result = [];
+        foreach ($decoded as $hint) {
+            if (! is_array($hint) || ! is_bool($hint['by_name'] ?? null)) {
+                throw new InvalidArgumentException('Invalid product identity fields.');
+            }
+            $result[] = ['model' => self::text($hint['model'] ?? null, 120, true), 'brand' => self::text($hint['brand'] ?? null, 120, true), 'by_name' => $hint['by_name']];
+        }
+
+        return $result;
+    }
+
+    /** @return list<array{identifier: string, quantity: string, cost: string, model?: string, brand?: string, by_name?: bool}> */
+    public static function rows(mixed $rows, mixed $identityHints = null): array
     {
         if (! is_array($rows) || ! array_is_list($rows) || count($rows) > self::MAX_ROWS) {
             throw new InvalidArgumentException('Enter up to 250 draft lines.');
         }
+        $hints = self::identityHints($identityHints, count($rows));
         $result = [];
-        foreach ($rows as $row) {
+        foreach ($rows as $index => $row) {
             if (! is_array($row)) {
                 throw new InvalidArgumentException('Invalid draft row.');
             }
-            $identifier = self::text($row['identifier'] ?? null, 120, true);
+            $identifier = self::text($row['identifier'] ?? null, 160, true);
+            $hint = $hints[$index] ?? ['model' => '', 'brand' => '', 'by_name' => false];
             $quantity = $row['quantity'] ?? '';
             $cost = $row['cost'] ?? '';
-            if ($identifier === '' && $quantity === '' && $cost === '') {
+            if ($identifier === '' && $quantity === '' && $cost === '' && $hint['model'] === '' && $hint['brand'] === '') {
                 continue;
             }
             if ($identifier === '') {
                 throw new InvalidArgumentException('Select an existing product for every filled row.');
             }
-            $result[] = ['identifier' => $identifier, 'quantity' => self::decimal($quantity), 'cost' => self::decimal($cost, false)];
+            $line = ['identifier' => $identifier, 'quantity' => self::decimal($quantity), 'cost' => self::decimal($cost, false)];
+            if ($hint['by_name']) {
+                $line += $hint;
+            } elseif ($hint['model'] !== '' || $hint['brand'] !== '') {
+                throw new InvalidArgumentException('Choose name matching or clear model/manufacturer for an explicit SKU.');
+            }
+            $result[] = $line;
         }
         if ($result === []) {
             throw new InvalidArgumentException('Enter at least one product line.');

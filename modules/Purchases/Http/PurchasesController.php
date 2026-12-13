@@ -89,7 +89,7 @@ final readonly class PurchasesController
 
     public function createProduct(Request $request): JsonResponse
     {
-        $data = $this->purchases->createProduct($this->token($request), $this->fingerprint($request), time(), $request->only(['name', 'model', 'barcode', 'sku', 'category', 'brand', 'base_unit', 'purchase_unit', 'sale_unit', 'purchase_factor', 'sale_factor', 'divisible', 'serial_required', 'batch_tracking', 'warranty_months', 'reason']));
+        $data = $this->purchases->createProduct($this->token($request), $this->fingerprint($request), time(), $request->only(['name', 'model', 'barcode', 'sku', 'category', 'brand', 'base_unit', 'purchase_unit', 'sale_unit', 'purchase_factor', 'sale_factor', 'divisible', 'serial_required', 'batch_tracking', 'warranty_months', 'reason', 'attributes']));
         if ($data === null) {
             abort(403);
         }
@@ -102,6 +102,16 @@ final readonly class PurchasesController
         return $this->result($this->purchases->group($this->token($request), $this->fingerprint($request), time(), $request->only(['vehicle', 'arrival_date', 'warehouse', 'request_key'])));
     }
 
+    public function expense(Request $request, string $id): RedirectResponse
+    {
+        return $this->result($this->purchases->expense($this->token($request), $this->fingerprint($request), time(), $id, $request->only(['kind', 'description', 'amount', 'request_key'])), '?group_filter='.$id.'#purchase-expenses');
+    }
+
+    public function reviewReceipt(Request $request, string $id): RedirectResponse
+    {
+        return $this->result($this->purchases->reviewReceipt($this->token($request), $this->fingerprint($request), time(), $id, $request->only(['version', 'physical_total', 'supplier_error', 'reason', 'confirm'])), '?draft='.$id.'#purchase-history');
+    }
+
     public function cancel(Request $request, string $id): RedirectResponse
     {
         return $this->result($this->purchases->cancel($this->token($request), $this->fingerprint($request), time(), $id, $request->only(['version', 'reason'])), '?draft='.$id.'#purchase-history');
@@ -109,7 +119,7 @@ final readonly class PurchasesController
 
     public function draft(Request $request, string $id = ''): RedirectResponse
     {
-        $input = $request->only(['supplier', 'reference', 'request_key', 'rows', 'group', 'invoice_date', 'discount_amount', 'tax_amount', 'version']) + ['row_count' => $request->input('row_count')];
+        $input = $request->only(['supplier', 'reference', 'request_key', 'rows', 'group', 'invoice_date', 'discount_amount', 'tax_amount', 'version', 'identity_hints']) + ['row_count' => $request->input('row_count')];
         $message = $this->purchases->draft($this->token($request), $this->fingerprint($request), time(), $input, $id);
         $response = $this->result($message, $id === '' ? '' : '?draft='.$id.($message === '' ? '#purchase-history' : '&edit=1#purchase-entry'));
         if ($message !== '') {
@@ -121,7 +131,7 @@ final readonly class PurchasesController
 
     /** Preserve bounded display-only form values after a rejected save; never flash tokens or arbitrary input.
      *
-     * @return array{supplier: string, reference: string, group: string, invoice_date: string, discount_amount: string, tax_amount: string, version: string, rows: list<array{identifier: string, quantity: string, cost: string}>}
+     * @return array{supplier: string, reference: string, group: string, invoice_date: string, discount_amount: string, tax_amount: string, version: string, rows: list<array{identifier: string, quantity: string, cost: string, model: string, brand: string, by_name: bool}>}
      */
     private function entryInput(mixed $input): array
     {
@@ -129,9 +139,14 @@ final readonly class PurchasesController
         $safe = static fn (mixed $value, int $limit): string => is_string($value) && preg_match('//u', $value) === 1 ? mb_substr($value, 0, $limit) : '';
         $rows = [];
         if (is_array($input['rows'] ?? null)) {
-            foreach (array_slice($input['rows'], 0, PurchaseInput::MAX_ROWS) as $row) {
+            try {
+                $hints = PurchaseInput::identityHints($input['identity_hints'] ?? null, count($input['rows']));
+            } catch (\InvalidArgumentException) {
+                $hints = [];
+            }
+            foreach (array_slice($input['rows'], 0, PurchaseInput::MAX_ROWS) as $index => $row) {
                 if (is_array($row)) {
-                    $rows[] = ['identifier' => $safe($row['identifier'] ?? null, 120), 'quantity' => $safe($row['quantity'] ?? null, 20), 'cost' => $safe($row['cost'] ?? null, 20)];
+                    $rows[] = ['identifier' => $safe($row['identifier'] ?? null, 160), 'quantity' => $safe($row['quantity'] ?? null, 20), 'cost' => $safe($row['cost'] ?? null, 20)] + ($hints[$index] ?? ['model' => '', 'brand' => '', 'by_name' => $safe($row['identifier'] ?? null, 160) === '']);
                 }
             }
         }

@@ -93,6 +93,28 @@ final class PurchaseInputTest extends TestCase
         PurchaseInput::date('2026-02-29');
     }
 
+    public function test_identity_hints_are_bounded_and_keep_legacy_sku_rows(): void
+    {
+        $rows = [['identifier' => 'Solar Panel', 'quantity' => '2', 'cost' => '5'], ['identifier' => 'SKU-1', 'quantity' => '1', 'cost' => '2']];
+        $hints = json_encode([['model' => '550W', 'brand' => 'Fixture Brand', 'by_name' => true], ['model' => '', 'brand' => '', 'by_name' => false]], JSON_THROW_ON_ERROR);
+        self::assertSame([
+            ['identifier' => 'Solar Panel', 'quantity' => '2.000000', 'cost' => '5.000000', 'model' => '550W', 'brand' => 'Fixture Brand', 'by_name' => true],
+            ['identifier' => 'SKU-1', 'quantity' => '1.000000', 'cost' => '2.000000'],
+        ], PurchaseInput::rows($rows, $hints));
+    }
+
+    public function test_truncated_identity_hints_are_rejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        PurchaseInput::rows([['identifier' => 'SKU', 'quantity' => '1', 'cost' => '2']], '[]');
+    }
+
+    public function test_conflicting_sku_mode_hints_are_rejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        PurchaseInput::rows([['identifier' => 'SKU', 'quantity' => '1', 'cost' => '2']], '[{"model":"different","brand":"","by_name":false}]');
+    }
+
     public function test_oversized_grid_is_rejected(): void
     {
         $this->expectException(InvalidArgumentException::class);

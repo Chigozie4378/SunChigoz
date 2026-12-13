@@ -388,3 +388,21 @@ body { background: var(--scz-bg); color: var(--scz-text); }
 .scz-inline-product-dialog { width: min(40rem, 94vw); max-height: 88vh; overflow: auto; color: var(--ws-text, var(--scz-text)); background: var(--ws-surface, var(--scz-surface)); }
 .scz-inline-product-dialog::backdrop { background: rgb(0 0 0 / 45%); }
 .scz-inline-product-dialog label { display: block; margin-block: 0.5rem; }
+
+/* SCZ-07C.1: purchase folders and spreadsheet identity workspace. */
+.scz-purchase-folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .85rem; margin-block: 1rem; }
+.scz-purchase-folder { display: grid; gap: .35rem; padding: 1rem; border: 1px solid var(--ws-line); border-radius: .85rem; color: var(--ws-text); background: var(--ws-surface); text-decoration: none; overflow-wrap: anywhere; }
+.scz-purchase-folder svg { color: var(--ws-accent, currentColor); }
+.scz-purchase-folder:hover, .scz-purchase-folder:focus-visible, .scz-purchase-folder[aria-current] { outline: 2px solid var(--ws-accent, currentColor); outline-offset: 2px; }
+.scz-purchase-folder span, .scz-purchase-folder small { font-size: .85rem; }
+.scz-folder-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; border: 1px solid var(--ws-line); border-radius: .7rem; padding: .85rem; margin-block: .8rem; }
+.scz-purchase-identity-grid { min-width: 70rem; }
+.scz-purchase-identity-grid :is(td, th) { vertical-align: top; }
+.scz-purchase-identity-grid td input:focus { outline: 2px solid var(--ws-accent, currentColor); outline-offset: 1px; }
+.scz-purchase-identity-grid td .scz-match-mode { display: flex; align-items: center; gap: .3rem; font-size: .75rem; padding-top: .25rem; }
+.scz-purchase-identity-grid td .scz-match-mode input { width: auto; min-width: 0; }
+.scz-row-actions { display: flex; align-items: center; gap: .3rem; }
+.scz-row-actions button { display: inline-flex; gap: .3rem; align-items: center; white-space: nowrap; }
+.scz-row-actions button[hidden] { display: none; }
+.scz-purchase-specs { border: 1px solid var(--ws-line); padding: .8rem; border-radius: .65rem; margin-block: .75rem; }
+.scz-purchase-specs fieldset[hidden] { display: none; }

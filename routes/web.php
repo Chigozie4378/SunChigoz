@@ -63,6 +63,8 @@ Route::domain(config('sunchigoz.inventory_host'))->group(function (): void {
         Route::post('/purchases/suppliers/{id}', [PurchasesController::class, 'supplier'])->where('id', '[a-f0-9]{32}');
         Route::post('/purchases/drafts', [PurchasesController::class, 'draft']);
         Route::post('/purchases/groups', [PurchasesController::class, 'group']);
+        Route::post('/purchases/groups/{id}/expenses', [PurchasesController::class, 'expense'])->where('id', '[a-f0-9]{32}');
+        Route::post('/purchases/drafts/{id}/verify', [PurchasesController::class, 'reviewReceipt'])->where('id', '[a-f0-9]{32}');
         Route::post('/purchases/drafts/{id}', [PurchasesController::class, 'draft'])->where('id', '[a-f0-9]{32}');
         Route::post('/purchases/drafts/{id}/cancel', [PurchasesController::class, 'cancel'])->where('id', '[a-f0-9]{32}');
         Route::post('/gallery/link/{id}/{action}', [GalleryController::class, 'link'])->where('id', '[a-f0-9]{32}')->where('action', 'attach|primary|detach');
