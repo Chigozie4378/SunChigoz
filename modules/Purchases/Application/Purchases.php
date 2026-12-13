@@ -16,21 +16,33 @@ final readonly class Purchases
     public function __construct(private PurchaseAccess $access, private PurchaseProducts $products) {}
 
     /** @return array<string, mixed>|null */
-    public function listing(string $token, string $fp, int $now, string $draft = ''): ?array
+    public function listing(string $token, string $fp, int $now, string $draft = '', string $supplierFilter = ''): ?array
     {
-        return DB::transaction(function () use ($token, $fp, $now, $draft): ?array {
+        return DB::transaction(function () use ($token, $fp, $now, $draft, $supplierFilter): ?array {
             $actor = $this->access->authorize($token, $fp, $now);
             if ($actor === null) {
                 return null;
             }
             $query = DB::table('pur_drafts')->where('branch_id', $actor->branch_id);
+            if ($supplierFilter !== '') {
+                $query->whereIn('supplier_id', DB::table('pur_suppliers')->select('id')->where('public_id', $supplierFilter));
+            }
             $selected = $draft === '' ? null : (clone $query)->where('public_id', $draft)->first();
+            $lines = $selected === null ? collect() : DB::table('pur_draft_lines')->where('draft_id', $selected->id)->orderBy('line_no')->get();
+
+            try {
+                $subtotal = PurchaseInput::total($lines->map(fn ($line) => (string) $line->billed_amount)->all());
+            } catch (InvalidArgumentException) {
+                $subtotal = null; // Historical draft may predate aggregate range validation.
+            }
 
             return [
                 'suppliers' => DB::table('pur_suppliers')->orderBy('name')->get(),
-                'drafts' => (clone $query)->orderByDesc('id')->paginate(25)->appends(['draft' => $draft]),
+                'drafts' => (clone $query)->orderByDesc('id')->paginate(25)->appends(['draft' => $draft, 'supplier_filter' => $supplierFilter]),
                 'selected' => $selected,
-                'lines' => $selected === null ? collect() : DB::table('pur_draft_lines')->where('draft_id', $selected->id)->orderBy('line_no')->get(),
+                'lines' => $lines,
+                'subtotal' => $subtotal,
+                'supplierFilter' => $supplierFilter,
                 'requestKey' => bin2hex(random_bytes(16)),
             ];
         }, 3);
@@ -98,6 +110,9 @@ final readonly class Purchases
                 if (! preg_match('/^[a-f0-9]{32}$/D', $key)) {
                     throw new InvalidArgumentException('Invalid draft request. Reload the purchase page.');
                 }
+                if (array_key_exists('row_count', $data)) {
+                    PurchaseInput::checkRowCount($data['rows'] ?? null, $data['row_count']);
+                }
                 $rows = PurchaseInput::rows($data['rows'] ?? null);
                 $digest = hash('sha256', json_encode([$supplierId, $reference, $rows], JSON_THROW_ON_ERROR));
                 $prior = DB::table('pur_drafts')->where('branch_id', $actor->branch_id)->where('request_key', $key)->first();
@@ -119,12 +134,13 @@ final readonly class Purchases
                         throw new InvalidArgumentException('Unknown, ambiguous or inactive stock product. Choose its exact SKU.');
                     }
                     if (isset($seen[$product->id])) {
-                        throw new InvalidArgumentException('Combine duplicate product lines in this initial draft grid.');
+                        throw new InvalidArgumentException('Combine duplicate product lines in this draft grid.');
                     }
                     $seen[$product->id] = true;
                     $factor = PurchaseInput::decimal((string) $product->purchase_factor);
                     $lines[] = ['product_id' => $product->id, 'product_public_id' => $product->public_id, 'sku' => $product->sku, 'product_name' => $product->name, 'unit_code' => $product->unit_code, 'purchase_factor' => $factor, 'billed_qty' => $row['quantity'], 'base_qty' => PurchaseInput::baseQuantity($row['quantity'], $factor, (bool) $product->divisible), 'unit_cost' => $row['cost'], 'billed_amount' => PurchaseInput::amount($row['quantity'], $row['cost'])];
                 }
+                PurchaseInput::total(array_column($lines, 'billed_amount'));
             } catch (InvalidArgumentException $e) {
                 return $e->getMessage();
             }

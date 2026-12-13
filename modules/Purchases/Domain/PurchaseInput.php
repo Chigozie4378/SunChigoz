@@ -8,6 +8,8 @@ use InvalidArgumentException;
 
 final class PurchaseInput
 {
+    public const MAX_ROWS = 250;
+
     public static function text(mixed $value, int $max, bool $optional = false): string
     {
         if ($optional && ($value === null || $value === '')) {
@@ -92,11 +94,54 @@ final class PurchaseInput
         return substr($cents, 0, -2).'.'.substr($cents, -2);
     }
 
+    /** Add rounded line amounts exactly, rejecting totals beyond DECIMAL(19,2).
+     *
+     * @param  list<string>  $amounts
+     */
+    public static function total(array $amounts): string
+    {
+        $sum = '0';
+        foreach ($amounts as $amount) {
+            if (! preg_match('/^[0-9]{1,17}\.[0-9]{2}$/D', $amount)) {
+                throw new InvalidArgumentException('Invalid line amount.');
+            }
+            $left = strrev($sum);
+            $right = strrev(str_replace('.', '', $amount));
+            $carry = 0;
+            $digits = '';
+            for ($i = 0; $i < max(strlen($left), strlen($right)); $i++) {
+                $digit = (int) ($left[$i] ?? '0') + (int) ($right[$i] ?? '0') + $carry;
+                $digits .= (string) ($digit % 10);
+                $carry = intdiv($digit, 10);
+            }
+            $sum = ltrim(strrev($digits.($carry ? (string) $carry : '')), '0');
+            if (strlen($sum) > 19) {
+                throw new InvalidArgumentException('Receipt subtotal exceeds the supported monetary range.');
+            }
+        }
+        $sum = str_pad($sum, 3, '0', STR_PAD_LEFT);
+
+        return substr($sum, 0, -2).'.'.substr($sum, -2);
+    }
+
+    /** Detect truncated form submissions before any draft writes. */
+    public static function checkRowCount(mixed $rows, mixed $count): void
+    {
+        if (! is_string($count) || ! preg_match('/^[1-9][0-9]{0,2}$/D', $count) || ! is_array($rows) || count($rows) !== (int) $count || count($rows) > self::MAX_ROWS) {
+            throw new InvalidArgumentException('Incomplete or oversized purchase form. No draft was saved.');
+        }
+        foreach ($rows as $row) {
+            if (! is_array($row) || ! array_key_exists('identifier', $row) || ! array_key_exists('quantity', $row) || ! array_key_exists('cost', $row)) {
+                throw new InvalidArgumentException('Incomplete purchase row. No draft was saved.');
+            }
+        }
+    }
+
     /** @return list<array{identifier: string, quantity: string, cost: string}> */
     public static function rows(mixed $rows): array
     {
-        if (! is_array($rows) || ! array_is_list($rows) || count($rows) > 10) {
-            throw new InvalidArgumentException('Enter up to ten draft lines.');
+        if (! is_array($rows) || ! array_is_list($rows) || count($rows) > self::MAX_ROWS) {
+            throw new InvalidArgumentException('Enter up to 250 draft lines.');
         }
         $result = [];
         foreach ($rows as $row) {

@@ -41,4 +41,32 @@ final class PurchaseInputTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         PurchaseInput::rows([['identifier' => '', 'quantity' => '1', 'cost' => '2']]);
     }
+
+    public function test_large_grid_and_exact_receipt_subtotal(): void
+    {
+        $rows = array_fill(0, 250, ['identifier' => 'SKU', 'quantity' => '1', 'cost' => '0.01']);
+        PurchaseInput::checkRowCount($rows, '250');
+        self::assertCount(250, PurchaseInput::rows($rows));
+        self::assertSame('2.50', PurchaseInput::total(array_fill(0, 250, '0.01')));
+        self::assertSame('100000000000000.00', PurchaseInput::total(['99999999999999.99', '0.01']));
+        self::assertSame('0.00', PurchaseInput::total([]));
+    }
+
+    public function test_subtotal_overflow_is_rejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        PurchaseInput::total(['99999999999999999.99', '0.01']);
+    }
+
+    public function test_truncated_form_is_rejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        PurchaseInput::checkRowCount([['identifier' => 'SKU', 'quantity' => '1']], '1');
+    }
+
+    public function test_oversized_grid_is_rejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        PurchaseInput::rows(array_fill(0, 251, ['identifier' => 'SKU', 'quantity' => '1', 'cost' => '1']));
+    }
 }

@@ -644,6 +644,14 @@ try {
         $fail($purchases->draft($token, $fp, $at, array_replace($draftInput, ['reference' => 'DIFFERENT'])) !== '');
         $line = $db->table('pur_draft_lines')->first();
         $fail($line !== null && (int) $line->product_id === (int) $stockProduct->id && $line->billed_amount === '100.13');
+        $history = $purchases->listing($token, $fp, $at, '', $supplier->public_id);
+        $fail(is_array($history) && $history['drafts']->total() === 1);
+        $filtered = $purchases->listing($token, $fp, $at, '', str_repeat('f', 32));
+        $fail(is_array($filtered) && $filtered['drafts']->total() === 0);
+        $fail($purchases->draft($token, $fp, $at, array_replace($draftInput, ['row_count' => '2'])) !== '' && $db->table('pur_drafts')->count() === 1);
+        $selectedDraft = $db->table('pur_drafts')->first();
+        $detail = $purchases->listing($token, $fp, $at, $selectedDraft->public_id, $supplier->public_id);
+        $fail(is_array($detail) && $detail['subtotal'] === '100.13');
         $db->table('iam_employee_permissions')->insert(['employee_id' => $director->id, 'branch_id' => $mainBranch, 'permission_code' => 'purchases.manage', 'effect' => 'deny']);
         $fail($purchases->draft($token, $fp, $at, $draftInput) === null);
         $db->table('iam_employee_permissions')->where('employee_id', $director->id)->where('permission_code', 'purchases.manage')->delete();
