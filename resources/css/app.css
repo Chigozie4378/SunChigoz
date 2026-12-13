@@ -382,3 +382,9 @@ body { background: var(--scz-bg); color: var(--scz-text); }
 .scz-purchase-grid td input { width: 100%; min-width: 7rem; }
 .scz-purchase-grid td:nth-child(2) input { min-width: 15rem; }
 .scz-purchase-grid thead { background: var(--ws-surface); }
+
+/* Shared date control and purchase product creation dialog. */
+.scz-date-field { min-height: 2.5rem; }
+.scz-inline-product-dialog { width: min(40rem, 94vw); max-height: 88vh; overflow: auto; color: var(--ws-text, var(--scz-text)); background: var(--ws-surface, var(--scz-surface)); }
+.scz-inline-product-dialog::backdrop { background: rgb(0 0 0 / 45%); }
+.scz-inline-product-dialog label { display: block; margin-block: 0.5rem; }

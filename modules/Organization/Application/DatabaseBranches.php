@@ -32,6 +32,11 @@ final class DatabaseBranches implements Branches
         return array_values(DB::table('org_terminals')->where('branch_id', $branchId)->orderBy('code')->get(['id', 'code', 'name'])->all());
     }
 
+    public function warehouses(int $branchId): array
+    {
+        return array_values(DB::table('org_warehouses')->where('branch_id', $branchId)->where('active', true)->orderBy('code')->get(['id', 'code', 'name'])->all());
+    }
+
     public function terminalBelongs(int $terminalId, int $branchId): bool
     {
         return $this->isActive($branchId) && DB::table('org_terminals')->where('id', $terminalId)->where('branch_id', $branchId)->exists();

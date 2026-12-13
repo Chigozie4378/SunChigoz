@@ -58,9 +58,13 @@ Route::domain(config('sunchigoz.inventory_host'))->group(function (): void {
         Route::post('/gallery/rename/{id}', [GalleryController::class, 'rename'])->where('id', '[a-f0-9]{32}');
         Route::get('/purchases', [PurchasesController::class, 'index'])->middleware(RequireManagementPageSession::class);
         Route::get('/purchases/products', [PurchasesController::class, 'search']);
+        Route::post('/purchases/products', [PurchasesController::class, 'createProduct']);
         Route::post('/purchases/suppliers', [PurchasesController::class, 'supplier']);
         Route::post('/purchases/suppliers/{id}', [PurchasesController::class, 'supplier'])->where('id', '[a-f0-9]{32}');
         Route::post('/purchases/drafts', [PurchasesController::class, 'draft']);
+        Route::post('/purchases/groups', [PurchasesController::class, 'group']);
+        Route::post('/purchases/drafts/{id}', [PurchasesController::class, 'draft'])->where('id', '[a-f0-9]{32}');
+        Route::post('/purchases/drafts/{id}/cancel', [PurchasesController::class, 'cancel'])->where('id', '[a-f0-9]{32}');
         Route::post('/gallery/link/{id}/{action}', [GalleryController::class, 'link'])->where('id', '[a-f0-9]{32}')->where('action', 'attach|primary|detach');
         Route::get('/catalogue', [CatalogueController::class, 'index'])->middleware(RequireManagementPageSession::class);
         Route::post('/catalogue/masters/{kind}', [CatalogueController::class, 'master'])->where('kind', 'category|brand|unit|family');

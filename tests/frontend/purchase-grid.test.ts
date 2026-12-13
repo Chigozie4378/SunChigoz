@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { mountPurchaseGrid, purchaseLineCents } from '../../resources/js/purchase-grid';
+import { mountPurchaseGrid, purchaseGrandCents, purchaseLineCents } from '../../resources/js/purchase-grid';
 
 describe('purchase product lookup', () => {
   it('suggests the exact SKU, renders text safely and does not write a purchase', async () => {
@@ -43,10 +43,16 @@ describe('expandable purchase grid', () => {
     expect(purchaseLineCents('1', '-1')).toBeNull();
     expect(purchaseLineCents('9999999999999.999999', '9999999999999.999999')).toBeNull();
   });
+  it('calculates invoice adjustments without floating point', () => {
+    expect(purchaseGrandCents(10013n, '5.01', '10.13')).toBe(10525n);
+    expect(purchaseGrandCents(1000n, '10.01', '1')).toBeNull();
+    expect(purchaseGrandCents(9999999999999999999n, '0', '0.01')).toBeNull();
+    expect(purchaseGrandCents(1000n, '', '')).toBe(1000n);
+  });
   it('adds, removes, renumbers and navigates rows with exact subtotal', () => {
     const form = document.createElement('form');
     const row = `<tr data-scz-purchase-row><th></th><td><input data-scz-product-lookup data-scz-purchase-field="identifier"><datalist></datalist></td><td><input data-scz-purchase-field="quantity"></td><td><input data-scz-purchase-field="cost"></td><td data-scz-line-amount></td><td><button type="button" data-scz-remove-row>Remove</button></td></tr>`;
-    form.innerHTML = `<table><tbody data-scz-purchase-rows>${row}</tbody></table><template data-scz-row-template>${row}</template><button type="button" data-scz-add-row>Add</button><button type="button" data-scz-add-ten>Add 10</button><input data-scz-row-count><span data-scz-purchase-subtotal></span><p data-scz-purchase-status></p>`;
+    form.innerHTML = `<table><tbody data-scz-purchase-rows>${row}</tbody></table><template data-scz-row-template>${row}</template><button type="button" data-scz-add-row>Add</button><button type="button" data-scz-add-ten>Add 10</button><input data-scz-row-count><span data-scz-purchase-subtotal></span><input data-scz-discount><input data-scz-tax><span data-scz-purchase-grand></span><p data-scz-purchase-status></p>`;
     document.body.append(form);
     try {
       mountPurchaseGrid(form);
@@ -66,6 +72,13 @@ describe('expandable purchase grid', () => {
       cost.value = '100.125';
       cost.dispatchEvent(new Event('input', { bubbles: true }));
       expect(form.querySelector('[data-scz-purchase-subtotal]')?.textContent).toBe('200.25');
+      const discount = form.querySelector<HTMLInputElement>('[data-scz-discount]');
+      const tax = form.querySelector<HTMLInputElement>('[data-scz-tax]');
+      if (!discount || !tax) throw new Error('Missing adjustments');
+      discount.value = '10.25';
+      tax.value = '5';
+      tax.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(form.querySelector('[data-scz-purchase-grand]')?.textContent).toBe('195.00');
       cost.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
       expect((document.activeElement as HTMLInputElement).name).toBe('rows[1][cost]');
       first?.querySelector<HTMLButtonElement>('[data-scz-remove-row]')?.click();
@@ -76,6 +89,47 @@ describe('expandable purchase grid', () => {
       expect(form.querySelector('[data-scz-purchase-subtotal]')?.textContent).toBe('0.00');
     } finally {
       form.remove();
+    }
+  });
+});
+
+describe('inline purchase product creation', () => {
+  it('selects the created SKU without losing the quantity or saving the draft', async () => {
+    const form = document.createElement('form');
+    form.innerHTML =
+      '<table><tbody data-scz-purchase-rows><tr data-scz-purchase-row><th></th><td><input data-scz-purchase-field="identifier"></td><td><input data-scz-purchase-field="quantity" value="2"></td><td><input data-scz-purchase-field="cost" value="10"></td><td data-scz-line-amount></td><td><button type="button" data-scz-create-product>New product</button></td></tr></tbody></table><p data-scz-purchase-status></p>';
+    const dialog = document.createElement('dialog');
+    dialog.setAttribute('data-scz-product-dialog', '');
+    dialog.innerHTML =
+      '<form data-scz-inline-product><input name="name" value="Fixture"><button type="submit">Create</button><p data-scz-inline-status></p></form>';
+    dialog.showModal = vi.fn();
+    dialog.close = vi.fn();
+    document.body.append(form, dialog);
+    const send = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({ message: '', sku: 'SCZ-00000001' }), {
+        status: 201,
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    try {
+      mountPurchaseGrid(form, send);
+      const open = form.querySelector<HTMLButtonElement>('[data-scz-create-product]');
+      const inline = dialog.querySelector('form');
+      if (!open || !inline) throw new Error('Missing inline controls');
+      open.click();
+      inline.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      await vi.waitFor(() =>
+        expect(form.querySelector<HTMLInputElement>('[data-scz-purchase-field="identifier"]')?.value).toBe(
+          'SCZ-00000001',
+        ),
+      );
+      expect(form.querySelector<HTMLInputElement>('[data-scz-purchase-field="quantity"]')?.value).toBe('2');
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(send.mock.calls[0]?.[0]).toBe('/management/purchases/products');
+      expect(send.mock.calls[0]?.[1]?.method).toBe('POST');
+    } finally {
+      form.remove();
+      dialog.remove();
     }
   });
 });

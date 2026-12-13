@@ -8,17 +8,18 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Modules\Catalogue\PublicApi\PurchaseProducts;
 use Modules\Identity\PublicApi\PurchaseAccess;
+use Modules\Organization\PublicApi\Branches;
 use Modules\Purchases\Domain\PurchaseInput;
 use stdClass;
 
 final readonly class Purchases
 {
-    public function __construct(private PurchaseAccess $access, private PurchaseProducts $products) {}
+    public function __construct(private PurchaseAccess $access, private PurchaseProducts $products, private Branches $branches) {}
 
     /** @return array<string, mixed>|null */
-    public function listing(string $token, string $fp, int $now, string $draft = '', string $supplierFilter = ''): ?array
+    public function listing(string $token, string $fp, int $now, string $draft = '', string $supplierFilter = '', string $groupFilter = ''): ?array
     {
-        return DB::transaction(function () use ($token, $fp, $now, $draft, $supplierFilter): ?array {
+        return DB::transaction(function () use ($token, $fp, $now, $draft, $supplierFilter, $groupFilter): ?array {
             $actor = $this->access->authorize($token, $fp, $now);
             if ($actor === null) {
                 return null;
@@ -27,22 +28,33 @@ final readonly class Purchases
             if ($supplierFilter !== '') {
                 $query->whereIn('supplier_id', DB::table('pur_suppliers')->select('id')->where('public_id', $supplierFilter));
             }
+            if ($groupFilter !== '') {
+                $query->whereIn('group_id', DB::table('pur_groups')->select('id')->where('branch_id', $actor->branch_id)->where('public_id', $groupFilter));
+            }
             $selected = $draft === '' ? null : (clone $query)->where('public_id', $draft)->first();
             $lines = $selected === null ? collect() : DB::table('pur_draft_lines')->where('draft_id', $selected->id)->orderBy('line_no')->get();
 
             try {
                 $subtotal = PurchaseInput::total($lines->map(fn ($line) => (string) $line->billed_amount)->all());
+                $grandTotal = $selected === null ? null : PurchaseInput::grandTotal($subtotal, (string) $selected->discount_amount, (string) $selected->tax_amount);
             } catch (InvalidArgumentException) {
                 $subtotal = null; // Historical draft may predate aggregate range validation.
+                $grandTotal = null;
             }
 
             return [
                 'suppliers' => DB::table('pur_suppliers')->orderBy('name')->get(),
-                'drafts' => (clone $query)->orderByDesc('id')->paginate(25)->appends(['draft' => $draft, 'supplier_filter' => $supplierFilter]),
+                'groups' => DB::table('pur_groups')->where('branch_id', $actor->branch_id)->orderByDesc('id')->get(),
+                'warehouses' => $this->branches->warehouses((int) $actor->branch_id),
+                'groupKey' => bin2hex(random_bytes(16)),
+                'productCreation' => $this->access->authorize($token, $fp, $now, true) === null ? null : $this->products->creationOptions($token, $fp, $now),
+                'grandTotal' => $grandTotal,
+                'drafts' => (clone $query)->orderByDesc('id')->paginate(25)->appends(['draft' => $draft, 'supplier_filter' => $supplierFilter, 'group_filter' => $groupFilter]),
                 'selected' => $selected,
                 'lines' => $lines,
                 'subtotal' => $subtotal,
                 'supplierFilter' => $supplierFilter,
+                'groupFilter' => $groupFilter,
                 'requestKey' => bin2hex(random_bytes(16)),
             ];
         }, 3);
@@ -95,8 +107,16 @@ final readonly class Purchases
         }, 3);
     }
 
+    /** @param array<string, mixed> $data
+     * @return array{message: string, sku: ?string}|null
+     */
+    public function createProduct(string $token, string $fp, int $now, array $data): ?array
+    {
+        return DB::transaction(fn (): ?array => $this->access->authorize($token, $fp, $now, true) === null ? null : $this->products->create($token, $fp, $now, $data), 3);
+    }
+
     /** @param array<string, mixed> $data */
-    public function draft(string $token, string $fp, int $now, array $data): ?string
+    public function group(string $token, string $fp, int $now, array $data): ?string
     {
         return DB::transaction(function () use ($token, $fp, $now, $data): ?string {
             $actor = $this->access->authorize($token, $fp, $now, true);
@@ -104,8 +124,74 @@ final readonly class Purchases
                 return null;
             }
             try {
+                $vehicle = PurchaseInput::text($data['vehicle'] ?? null, 120);
+                $date = PurchaseInput::date($data['arrival_date'] ?? null);
+                $warehouse = PurchaseInput::text($data['warehouse'] ?? null, 20);
+                $key = PurchaseInput::text($data['request_key'] ?? null, 32);
+                if (! preg_match('/^[a-f0-9]{32}$/D', $key) || ! in_array($warehouse, array_map(static fn ($row): string => (string) $row->id, $this->branches->warehouses((int) $actor->branch_id)), true)) {
+                    throw new InvalidArgumentException('Invalid request or receiving warehouse.');
+                }
+                $values = ['vehicle' => $vehicle, 'arrival_date' => $date, 'warehouse_id' => $warehouse];
+                $digest = hash('sha256', json_encode($values, JSON_THROW_ON_ERROR));
+                $prior = DB::table('pur_groups')->where('branch_id', $actor->branch_id)->where('request_key', $key)->first();
+                if ($prior !== null) {
+                    return $prior->request_digest === $digest ? '' : 'This group request was already used with different data.';
+                }
+            } catch (InvalidArgumentException $e) {
+                return $e->getMessage();
+            }
+            $id = DB::table('pur_groups')->insertGetId($values + ['public_id' => bin2hex(random_bytes(16)), 'branch_id' => $actor->branch_id, 'request_key' => $key, 'request_digest' => $digest, 'created_by' => $actor->employee_id, 'created_at' => $now]);
+            $this->audit($actor, 'purchase_group', $id, 'create', null, $values, $now);
+
+            return '';
+        }, 3);
+    }
+
+    /** @param array<string, mixed> $data */
+    public function cancel(string $token, string $fp, int $now, string $publicId, array $data): ?string
+    {
+        return DB::transaction(function () use ($token, $fp, $now, $publicId, $data): ?string {
+            $actor = $this->access->authorize($token, $fp, $now, true);
+            if ($actor === null) {
+                return null;
+            }
+            $draft = DB::table('pur_drafts')->where('branch_id', $actor->branch_id)->where('public_id', $publicId)->lockForUpdate()->first();
+            if ($draft === null || $draft->status !== 'draft' || (string) $draft->version !== ($data['version'] ?? null)) {
+                return 'Draft changed or cannot be cancelled. Reload and review.';
+            }
+            try {
+                $reason = PurchaseInput::text($data['reason'] ?? null, 240);
+            } catch (InvalidArgumentException $e) {
+                return $e->getMessage();
+            }
+            $values = ['status' => 'cancelled', 'version' => (int) $draft->version + 1];
+            DB::table('pur_drafts')->where('id', $draft->id)->update($values);
+            $this->audit($actor, 'purchase_draft', (int) $draft->id, 'cancel', (array) $draft, $values + ['reason' => $reason], $now);
+
+            return '';
+        }, 3);
+    }
+
+    /** @param array<string, mixed> $data */
+    public function draft(string $token, string $fp, int $now, array $data, string $publicId = ''): ?string
+    {
+        return DB::transaction(function () use ($token, $fp, $now, $data, $publicId): ?string {
+            $actor = $this->access->authorize($token, $fp, $now, true);
+            if ($actor === null) {
+                return null;
+            }
+            try {
                 $supplierId = PurchaseInput::text($data['supplier'] ?? null, 32);
-                $reference = PurchaseInput::text($data['reference'] ?? null, 100);
+                $reference = PurchaseInput::text($data['reference'] ?? null, 100, true);
+                $reference = $reference === '' ? null : $reference;
+                $date = PurchaseInput::date($data['invoice_date'] ?? null, true);
+                $discount = PurchaseInput::money($data['discount_amount'] ?? null);
+                $tax = PurchaseInput::money($data['tax_amount'] ?? null);
+                $groupKey = PurchaseInput::text($data['group'] ?? null, 32, true);
+                $old = $publicId === '' ? null : DB::table('pur_drafts')->where('branch_id', $actor->branch_id)->where('public_id', $publicId)->lockForUpdate()->first();
+                if ($publicId !== '' && ($old === null || $old->status !== 'draft' || (string) $old->version !== ($data['version'] ?? null))) {
+                    throw new InvalidArgumentException('Draft changed or cannot be edited. Reload and review.');
+                }
                 $key = PurchaseInput::text($data['request_key'] ?? null, 32);
                 if (! preg_match('/^[a-f0-9]{32}$/D', $key)) {
                     throw new InvalidArgumentException('Invalid draft request. Reload the purchase page.');
@@ -114,16 +200,30 @@ final readonly class Purchases
                     PurchaseInput::checkRowCount($data['rows'] ?? null, $data['row_count']);
                 }
                 $rows = PurchaseInput::rows($data['rows'] ?? null);
-                $digest = hash('sha256', json_encode([$supplierId, $reference, $rows], JSON_THROW_ON_ERROR));
+                $legacyDigest = hash('sha256', json_encode([$supplierId, $reference, $rows], JSON_THROW_ON_ERROR));
+                $digest = hash('sha256', json_encode([$supplierId, $reference, $rows, $date, $discount, $tax, $groupKey], JSON_THROW_ON_ERROR));
                 $prior = DB::table('pur_drafts')->where('branch_id', $actor->branch_id)->where('request_key', $key)->first();
-                if ($prior !== null) {
-                    return $prior->request_digest === $digest ? '' : 'This draft request was already used with different data. Reload the purchase page.';
+                if ($old === null && $prior !== null) {
+                    $legacy = $date === null && $discount === '0.00' && $tax === '0.00' && $groupKey === '';
+                    if ($prior->status !== 'draft' || (int) $prior->version !== 1) {
+                        return 'This request belongs to a changed or cancelled draft. Review history; no new draft was created.';
+                    }
+
+                    return ($prior->request_digest === $digest || ($legacy && $prior->request_digest === $legacyDigest)) ? '' : 'This draft request was already used with different data. Reload the purchase page.';
+                }
+                $group = $groupKey === '' ? null : DB::table('pur_groups')->where('branch_id', $actor->branch_id)->where('public_id', $groupKey)->lockForUpdate()->first();
+                if ($groupKey !== '' && $group === null) {
+                    throw new InvalidArgumentException('Select a group in the current branch.');
                 }
                 $supplier = DB::table('pur_suppliers')->where('public_id', $supplierId)->lockForUpdate()->first();
                 if ($supplier === null) {
                     throw new InvalidArgumentException('Select an existing supplier.');
                 }
-                if (DB::table('pur_drafts')->where('branch_id', $actor->branch_id)->where('supplier_id', $supplier->id)->where('reference', $reference)->exists()) {
+                $duplicate = DB::table('pur_drafts')->where('branch_id', $actor->branch_id)->where('supplier_id', $supplier->id)->where('reference', $reference);
+                if ($old !== null) {
+                    $duplicate->where('id', '<>', $old->id);
+                }
+                if ($reference !== null && $duplicate->exists()) {
                     throw new InvalidArgumentException('This supplier invoice reference already has a draft in this branch. Review draft history.');
                 }
                 $lines = [];
@@ -140,15 +240,25 @@ final readonly class Purchases
                     $factor = PurchaseInput::decimal((string) $product->purchase_factor);
                     $lines[] = ['product_id' => $product->id, 'product_public_id' => $product->public_id, 'sku' => $product->sku, 'product_name' => $product->name, 'unit_code' => $product->unit_code, 'purchase_factor' => $factor, 'billed_qty' => $row['quantity'], 'base_qty' => PurchaseInput::baseQuantity($row['quantity'], $factor, (bool) $product->divisible), 'unit_cost' => $row['cost'], 'billed_amount' => PurchaseInput::amount($row['quantity'], $row['cost'])];
                 }
-                PurchaseInput::total(array_column($lines, 'billed_amount'));
+                $subtotal = PurchaseInput::total(array_column($lines, 'billed_amount'));
+                PurchaseInput::grandTotal($subtotal, $discount, $tax);
             } catch (InvalidArgumentException $e) {
                 return $e->getMessage();
             }
-            $id = DB::table('pur_drafts')->insertGetId(['public_id' => bin2hex(random_bytes(16)), 'branch_id' => $actor->branch_id, 'supplier_id' => $supplier->id, 'supplier_name' => $supplier->name, 'reference' => $reference, 'request_key' => $key, 'request_digest' => $digest, 'created_by' => $actor->employee_id, 'created_at' => $now]);
+            $values = ['supplier_id' => $supplier->id, 'supplier_name' => $supplier->name, 'reference' => $reference, 'group_id' => $group?->id, 'invoice_date' => $date, 'discount_amount' => $discount, 'tax_amount' => $tax];
+            $before = null;
+            if ($old === null) {
+                $id = DB::table('pur_drafts')->insertGetId($values + ['public_id' => bin2hex(random_bytes(16)), 'branch_id' => $actor->branch_id, 'request_key' => $key, 'request_digest' => $digest, 'created_by' => $actor->employee_id, 'created_at' => $now]);
+            } else {
+                $id = (int) $old->id;
+                $before = ['header' => (array) $old, 'lines' => DB::table('pur_draft_lines')->where('draft_id', $id)->orderBy('line_no')->get()->all()];
+                DB::table('pur_drafts')->where('id', $id)->update($values + ['version' => (int) $old->version + 1]);
+                DB::table('pur_draft_lines')->where('draft_id', $id)->delete();
+            }
             foreach ($lines as $index => $line) {
                 DB::table('pur_draft_lines')->insert($line + ['draft_id' => $id, 'line_no' => $index + 1]);
             }
-            $this->audit($actor, 'purchase_draft', $id, 'create', null, ['reference' => $reference, 'supplier_id' => $supplier->id, 'line_count' => count($lines)], $now);
+            $this->audit($actor, 'purchase_draft', $id, $old === null ? 'create' : 'edit', $before, ['header' => $values + ['version' => $old === null ? 1 : (int) $old->version + 1], 'lines' => $lines], $now);
 
             return '';
         }, 3);

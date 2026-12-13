@@ -64,6 +64,35 @@ final class PurchaseInputTest extends TestCase
         PurchaseInput::checkRowCount([['identifier' => 'SKU', 'quantity' => '1']], '1');
     }
 
+    public function test_invoice_adjustments_are_exact(): void
+    {
+        self::assertSame('105.25', PurchaseInput::grandTotal('100.13', '5.01', '10.13'));
+        self::assertSame('0.00', PurchaseInput::grandTotal('100.00', '100.00', '0.00'));
+        self::assertSame('99999999999999999.99', PurchaseInput::grandTotal('99999999999999999.99', '0.01', '0.01'));
+        self::assertSame('0.00', PurchaseInput::money(null));
+        self::assertSame('1.20', PurchaseInput::money('1.2'));
+    }
+
+    public function test_discount_over_subtotal_is_rejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        PurchaseInput::grandTotal('10.00', '10.01', '1.00');
+    }
+
+    public function test_grand_total_overflow_is_rejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        PurchaseInput::grandTotal('99999999999999999.99', '0.00', '0.01');
+    }
+
+    public function test_valid_invoice_dates(): void
+    {
+        self::assertSame('2028-02-29', PurchaseInput::date('2028-02-29'));
+        self::assertNull(PurchaseInput::date('', true));
+        $this->expectException(InvalidArgumentException::class);
+        PurchaseInput::date('2026-02-29');
+    }
+
     public function test_oversized_grid_is_rejected(): void
     {
         $this->expectException(InvalidArgumentException::class);

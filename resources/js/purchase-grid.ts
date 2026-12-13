@@ -16,6 +16,20 @@ export function purchaseLineCents(quantity: string, cost: string): bigint | null
   return amount <= MAX_CENTS ? amount : null;
 }
 
+export function purchaseGrandCents(subtotal: bigint, discount: string, tax: string): bigint | null {
+  function parse(value: string): bigint | null {
+    if (value === '') return 0n;
+    if (!/^(0|[1-9][0-9]{0,16})(?:\.[0-9]{1,2})?$/.test(value)) return null;
+    const [whole = '', fraction = ''] = value.split('.');
+    return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
+  }
+  const d = parse(discount);
+  const t = parse(tax);
+  if (d === null || t === null || d > subtotal || subtotal > MAX_CENTS) return null;
+  const total = subtotal - d + t;
+  return total <= MAX_CENTS ? total : null;
+}
+
 function money(cents: bigint): string {
   return `${(cents / 100n).toLocaleString('en-NG')}.${String(cents % 100n).padStart(2, '0')}`;
 }
@@ -32,6 +46,17 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
   const rowDisplay = form.querySelector<HTMLElement>('[data-scz-row-display]');
   const subtotal = form.querySelector<HTMLElement>('[data-scz-purchase-subtotal]');
   const warning = form.querySelector<HTMLElement>('[data-scz-subtotal-warning]');
+  const discount = form.querySelector<HTMLInputElement>('[data-scz-discount]');
+  const tax = form.querySelector<HTMLInputElement>('[data-scz-tax]');
+  const grand = form.querySelector<HTMLElement>('[data-scz-purchase-grand]');
+  const grandWarning = form.querySelector<HTMLElement>('[data-scz-grand-warning]');
+  const dialog = form.ownerDocument.querySelector<HTMLDialogElement>('[data-scz-product-dialog]');
+  const productForm = dialog?.querySelector<HTMLFormElement>('[data-scz-inline-product]');
+  const productStatus = dialog?.querySelector<HTMLElement>('[data-scz-inline-status]');
+  const productSubmit = productForm?.querySelector<HTMLButtonElement>('button[type=submit]');
+  const productClose = dialog?.querySelector<HTMLButtonElement>('[data-scz-close-product]');
+  let productTarget: HTMLInputElement | undefined;
+  let creating = false;
   const addOne = form.querySelector<HTMLButtonElement>('[data-scz-add-row]');
   const addTen = form.querySelector<HTMLButtonElement>('[data-scz-add-ten]');
   const rows = (): HTMLTableRowElement[] =>
@@ -55,6 +80,12 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
     }
     const overflow = sum > MAX_CENTS;
     if (subtotal) subtotal.textContent = incomplete || overflow ? '—' : money(sum);
+    const total =
+      incomplete || overflow ? null : purchaseGrandCents(sum, discount?.value ?? '', tax?.value ?? '');
+    if (grand) grand.textContent = total === null ? '—' : money(total);
+    if (grandWarning)
+      grandWarning.textContent =
+        !incomplete && !overflow && total === null ? 'Check invoice discount and tax.' : '';
     if (warning)
       warning.textContent = overflow
         ? 'Subtotal is too large.'
@@ -78,6 +109,8 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
         );
       });
       // Keep datalist identity stable while other rows are removed/reordered.
+      const create = row.querySelector<HTMLButtonElement>('[data-scz-create-product]');
+      if (create && dialog && productForm && typeof dialog.showModal === 'function') create.hidden = false;
       const remove = row.querySelector<HTMLButtonElement>('[data-scz-remove-row]');
       if (remove) {
         remove.hidden = false;
@@ -123,6 +156,15 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
     if (target.closest('[data-scz-add-row], [data-scz-add-ten]')) {
       const added = append(target.closest('[data-scz-add-ten]') ? 10 : 1);
       if (added) cells(added)[0]?.focus();
+      return;
+    }
+    if (target.closest('[data-scz-create-product]')) {
+      const row = target.closest<HTMLTableRowElement>('[data-scz-purchase-row]');
+      if (!row || !dialog || !productForm || creating) return;
+      productTarget = cells(row)[0];
+      productForm.reset();
+      if (productStatus) productStatus.textContent = '';
+      dialog.showModal();
       return;
     }
     if (!target.closest('[data-scz-remove-row]')) return;
@@ -234,5 +276,63 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
     }
   }
 
+  productClose?.addEventListener('click', () => {
+    if (!creating) dialog?.close();
+  });
+  dialog?.addEventListener('cancel', (event) => {
+    if (creating) event.preventDefault();
+  });
+  productForm?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (creating || !productTarget || !form.contains(productTarget)) return;
+    void createProduct(productTarget);
+  });
+  async function createProduct(target: HTMLInputElement): Promise<void> {
+    if (!productForm || !dialog) return;
+    creating = true;
+    if (productSubmit) productSubmit.disabled = true;
+    if (productClose) productClose.disabled = true;
+    if (productStatus) productStatus.textContent = 'Creating Catalogue product…';
+    try {
+      const response = await send('/management/purchases/products', {
+        method: 'POST',
+        credentials: 'same-origin',
+        redirect: 'error',
+        headers: { Accept: 'application/json' },
+        body: new FormData(productForm),
+      });
+      if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('Unavailable');
+      const result: unknown = await response.json();
+      if (
+        !result ||
+        typeof result !== 'object' ||
+        !('message' in result) ||
+        typeof result.message !== 'string'
+      )
+        throw new Error('Invalid result');
+      if (response.status === 422) {
+        if (productStatus) productStatus.textContent = result.message;
+        return;
+      }
+      if (response.status !== 201 || !('sku' in result) || typeof result.sku !== 'string' || !result.sku)
+        throw new Error('Product not confirmed');
+      if (form.contains(target)) {
+        target.value = result.sku;
+        target.dispatchEvent(new Event('input', { bubbles: true }));
+        if (status) status.textContent = `Catalogue product ${result.sku} created and selected.`;
+      }
+      dialog.close();
+      target.focus();
+    } catch {
+      if (productStatus)
+        productStatus.textContent = 'Creation not confirmed. Search the catalogue before retrying.';
+    } finally {
+      creating = false;
+      if (productSubmit) productSubmit.disabled = false;
+      if (productClose) productClose.disabled = false;
+    }
+  }
+  discount?.addEventListener('input', update);
+  tax?.addEventListener('input', update);
   renumber();
 }

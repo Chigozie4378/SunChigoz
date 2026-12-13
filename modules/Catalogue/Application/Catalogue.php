@@ -107,9 +107,11 @@ final readonly class Catalogue
     }
 
     /** @param array<string, mixed> $data */
-    public function product(string $token, string $fp, int $now, array $data, ?string $publicId = null): ?string
+    public function product(string $token, string $fp, int $now, array $data, ?string $publicId = null, ?string &$createdSku = null): ?string
     {
-        return DB::transaction(function () use ($token, $fp, $now, $data, $publicId): ?string {
+        $createdSku = null;
+
+        return DB::transaction(function () use ($token, $fp, $now, $data, $publicId, &$createdSku): ?string {
             $actor = $this->access->authorize($token, $fp, $now, true);
             if ($actor === null) {
                 return null;
@@ -222,6 +224,7 @@ final readonly class Catalogue
                     $row += ['sku' => $sku, 'public_id' => bin2hex(random_bytes(16)), 'type' => $type, 'divisible' => $divisible, 'serial_required' => $serial, 'batch_tracking' => $batch, 'base_unit_id' => $base, 'purchase_unit_id' => $purchase, 'sale_unit_id' => $sale, 'purchase_factor' => $pf, 'sale_factor' => $sf, 'warranty_months' => (int) $warranty, 'active' => true, 'web_published' => false, 'version' => 1];
                     $id = DB::table('cat_products')->insertGetId($row);
                     $this->audit($actor, 'product', $id, 'create', null, $row, $reason, $now);
+                    $createdSku = $sku;
                 } else {
                     if (array_key_exists('warranty_months', $data)) {
                         $warranty = $data['warranty_months'];

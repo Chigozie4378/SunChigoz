@@ -124,6 +124,50 @@ final class PurchaseInput
         return substr($sum, 0, -2).'.'.substr($sum, -2);
     }
 
+    public static function date(mixed $value, bool $optional = false): ?string
+    {
+        if ($optional && ($value === null || $value === '')) {
+            return null;
+        }
+        if (! is_string($value) || ! preg_match('/^(20[0-9]{2})-([0-9]{2})-([0-9]{2})$/D', $value, $parts) || ! checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
+            throw new InvalidArgumentException('Enter a valid date (2000–2099).');
+        }
+
+        return $value;
+    }
+
+    public static function money(mixed $value): string
+    {
+        if ($value === null || $value === '') {
+            return '0.00';
+        }
+        if (! is_string($value) || ! preg_match('/^(0|[1-9][0-9]{0,16})(?:\.([0-9]{1,2}))?$/D', $value, $parts)) {
+            throw new InvalidArgumentException('Enter a non-negative amount with at most two decimal places.');
+        }
+
+        return $parts[1].'.'.str_pad($parts[2] ?? '', 2, '0');
+    }
+
+    /** Exact receipt total: billed subtotal less explicit discount plus additional invoice tax. */
+    public static function grandTotal(string $subtotal, string $discount, string $tax): string
+    {
+        $left = str_pad(str_replace('.', '', self::money($subtotal)), 19, '0', STR_PAD_LEFT);
+        $right = str_pad(str_replace('.', '', self::money($discount)), 19, '0', STR_PAD_LEFT);
+        if (strcmp($left, $right) < 0) {
+            throw new InvalidArgumentException('Discount cannot exceed billed subtotal.');
+        }
+        $borrow = 0;
+        $digits = '';
+        for ($i = 18; $i >= 0; $i--) {
+            $digit = (int) $left[$i] - (int) $right[$i] - $borrow;
+            $borrow = $digit < 0 ? 1 : 0;
+            $digits = (string) ($digit + 10 * $borrow).$digits;
+        }
+        $digits = str_pad(ltrim($digits, '0'), 3, '0', STR_PAD_LEFT);
+
+        return self::total([substr($digits, 0, -2).'.'.substr($digits, -2), self::money($tax)]);
+    }
+
     /** Detect truncated form submissions before any draft writes. */
     public static function checkRowCount(mixed $rows, mixed $count): void
     {

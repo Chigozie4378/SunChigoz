@@ -38,18 +38,35 @@ final readonly class PurchasesController
         $fp = $this->fingerprint($request);
         $draft = $request->query('draft');
         $supplier = $request->query('supplier_filter');
-        $data = $this->purchases->listing($this->token($request), $fp, time(), is_string($draft) && preg_match('/^[a-f0-9]{32}$/D', $draft) ? $draft : '', is_string($supplier) && preg_match('/^[a-f0-9]{32}$/D', $supplier) ? $supplier : '');
+        $group = $request->query('group_filter');
+        $data = $this->purchases->listing($this->token($request), $fp, time(), is_string($draft) && preg_match('/^[a-f0-9]{32}$/D', $draft) ? $draft : '', is_string($supplier) && preg_match('/^[a-f0-9]{32}$/D', $supplier) ? $supplier : '', is_string($group) && preg_match('/^[a-f0-9]{32}$/D', $group) ? $group : '');
         if ($data === null) {
             abort(403);
         }
 
-        $entry = $this->entryInput($request->session()->get('purchase_entry'));
+        $editing = $request->query('edit') === '1' && $data['selected'] !== null && $data['selected']->status === 'draft';
+        $stored = $request->session()->get('purchase_entry');
+        if (is_array($stored) && (($stored['edit_id'] ?? '') !== ($editing ? $draft : '') || ($request->query('edit') === '1' && ! $editing))) {
+            $stored = null;
+        }
+        if (! is_array($stored) && $editing) {
+            $selected = $data['selected'];
+            $supplier = $data['suppliers']->firstWhere('id', $selected->supplier_id);
+            $group = $data['groups']->firstWhere('id', $selected->group_id);
+            $stored = ['supplier' => $supplier?->public_id, 'reference' => $selected->reference, 'group' => $group?->public_id, 'invoice_date' => $selected->invoice_date, 'discount_amount' => (string) $selected->discount_amount, 'tax_amount' => (string) $selected->tax_amount, 'version' => (string) $selected->version, 'rows' => $data['lines']->map(static fn ($line): array => ['identifier' => (string) $line->sku, 'quantity' => (string) $line->billed_qty, 'cost' => (string) $line->unit_cost])->all()];
+        }
+        $entry = $this->entryInput($stored);
+        if (! is_array($stored)) {
+            $entry['group'] = $data['groupFilter'];
+        }
 
         return response()->view('purchases.index', $data + [
             'entryRows' => $entry['rows'],
             'entryRowCount' => max(10, count($entry['rows'])),
             'entrySupplier' => $entry['supplier'],
             'entryReference' => $entry['reference'],
+            'entry' => $entry,
+            'editing' => $editing,
         ])->header('Cache-Control', 'no-store, private');
     }
 
@@ -70,13 +87,33 @@ final readonly class PurchasesController
         return $this->result($this->purchases->supplier($this->token($request), $this->fingerprint($request), time(), $request->only(['name', 'email', 'phone', 'address', 'version']), $id));
     }
 
-    public function draft(Request $request): RedirectResponse
+    public function createProduct(Request $request): JsonResponse
     {
-        $input = $request->only(['supplier', 'reference', 'request_key', 'rows']) + ['row_count' => $request->input('row_count')];
-        $message = $this->purchases->draft($this->token($request), $this->fingerprint($request), time(), $input);
-        $response = $this->result($message);
+        $data = $this->purchases->createProduct($this->token($request), $this->fingerprint($request), time(), $request->only(['name', 'model', 'barcode', 'sku', 'category', 'brand', 'base_unit', 'purchase_unit', 'sale_unit', 'purchase_factor', 'sale_factor', 'divisible', 'serial_required', 'batch_tracking', 'warranty_months', 'reason']));
+        if ($data === null) {
+            abort(403);
+        }
+
+        return response()->json($data, $data['message'] === '' ? 201 : 422)->header('Cache-Control', 'no-store, private');
+    }
+
+    public function group(Request $request): RedirectResponse
+    {
+        return $this->result($this->purchases->group($this->token($request), $this->fingerprint($request), time(), $request->only(['vehicle', 'arrival_date', 'warehouse', 'request_key'])));
+    }
+
+    public function cancel(Request $request, string $id): RedirectResponse
+    {
+        return $this->result($this->purchases->cancel($this->token($request), $this->fingerprint($request), time(), $id, $request->only(['version', 'reason'])), '?draft='.$id.'#purchase-history');
+    }
+
+    public function draft(Request $request, string $id = ''): RedirectResponse
+    {
+        $input = $request->only(['supplier', 'reference', 'request_key', 'rows', 'group', 'invoice_date', 'discount_amount', 'tax_amount', 'version']) + ['row_count' => $request->input('row_count')];
+        $message = $this->purchases->draft($this->token($request), $this->fingerprint($request), time(), $input, $id);
+        $response = $this->result($message, $id === '' ? '' : '?draft='.$id.($message === '' ? '#purchase-history' : '&edit=1#purchase-entry'));
         if ($message !== '') {
-            $response->with('purchase_entry', $this->entryInput($input));
+            $response->with('purchase_entry', $this->entryInput($input) + ['edit_id' => $id]);
         }
 
         return $response;
@@ -84,7 +121,7 @@ final readonly class PurchasesController
 
     /** Preserve bounded display-only form values after a rejected save; never flash tokens or arbitrary input.
      *
-     * @return array{supplier: string, reference: string, rows: list<array{identifier: string, quantity: string, cost: string}>}
+     * @return array{supplier: string, reference: string, group: string, invoice_date: string, discount_amount: string, tax_amount: string, version: string, rows: list<array{identifier: string, quantity: string, cost: string}>}
      */
     private function entryInput(mixed $input): array
     {
@@ -99,15 +136,15 @@ final readonly class PurchasesController
             }
         }
 
-        return ['supplier' => $safe($input['supplier'] ?? null, 32), 'reference' => $safe($input['reference'] ?? null, 100), 'rows' => $rows];
+        return ['supplier' => $safe($input['supplier'] ?? null, 32), 'reference' => $safe($input['reference'] ?? null, 100), 'group' => $safe($input['group'] ?? null, 32), 'invoice_date' => $safe($input['invoice_date'] ?? null, 10), 'discount_amount' => $safe($input['discount_amount'] ?? null, 20), 'tax_amount' => $safe($input['tax_amount'] ?? null, 20), 'version' => $safe($input['version'] ?? null, 20), 'rows' => $rows];
     }
 
-    private function result(?string $message): RedirectResponse
+    private function result(?string $message, string $suffix = ''): RedirectResponse
     {
         if ($message === null) {
             abort(403);
         }
 
-        return redirect('/management/purchases')->with('purchase_message', $message === '' ? 'Saved successfully. No stock or financial posting performed.' : $message)->header('Cache-Control', 'no-store, private');
+        return redirect('/management/purchases'.$suffix)->with('purchase_message', $message === '' ? 'Saved successfully. No stock or financial posting performed.' : $message)->header('Cache-Control', 'no-store, private');
     }
 }

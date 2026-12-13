@@ -6,10 +6,37 @@ namespace Modules\Catalogue\Application;
 
 use Illuminate\Support\Facades\DB;
 use Modules\Catalogue\PublicApi\PurchaseProducts;
+use Modules\Identity\PublicApi\CatalogueAccess;
 use stdClass;
 
-final class DatabasePurchaseProducts implements PurchaseProducts
+final readonly class DatabasePurchaseProducts implements PurchaseProducts
 {
+    public function __construct(private CatalogueAccess $access, private Catalogue $catalogue) {}
+
+    public function creationOptions(string $token, string $fp, int $now): ?array
+    {
+        return DB::transaction(function () use ($token, $fp, $now): ?array {
+            if ($this->access->authorize($token, $fp, $now, true) === null) {
+                return null;
+            }
+
+            return [
+                'categories' => array_values(DB::table('cat_categories')->orderBy('name')->get(['id', 'name'])->all()),
+                'brands' => array_values(DB::table('cat_brands')->orderBy('name')->get(['id', 'name'])->all()),
+                'units' => array_values(DB::table('cat_units')->orderBy('name')->get(['id', 'name', 'code'])->all()),
+            ];
+        }, 3);
+    }
+
+    public function create(string $token, string $fp, int $now, array $data): ?array
+    {
+        // Use the same owner validation, permissions, duplicate checks, SKU allocator and audit as Catalogue.
+        $sku = null;
+        $message = $this->catalogue->product($token, $fp, $now, array_replace($data, ['type' => 'stock']), null, $sku);
+
+        return $message === null ? null : ['message' => $message, 'sku' => $sku];
+    }
+
     public function resolve(string $identifier): ?stdClass
     {
         $matches = DB::table('cat_products')->where('active', true)->where('type', 'stock')

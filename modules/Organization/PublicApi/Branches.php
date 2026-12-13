@@ -16,6 +16,9 @@ interface Branches
     /** @return list<\stdClass> */
     public function terminals(int $branchId): array;
 
+    /** @return list<\stdClass> */
+    public function warehouses(int $branchId): array;
+
     public function terminalBelongs(int $terminalId, int $branchId): bool;
 
     /** Owner write inside authorized caller's transaction. */
