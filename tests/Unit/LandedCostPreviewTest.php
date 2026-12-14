@@ -26,6 +26,16 @@ final class LandedCostPreviewTest extends TestCase
         self::assertSame('0.000000', LandedCostPreview::unitCost('0.00', '1.000000'));
     }
 
+    public function test_normalized_quotes_and_exact_price_comparison(): void
+    {
+        self::assertSame('50.062500', LandedCostPreview::baseQuote('100.125', '2'));
+        self::assertSame('0.333333', LandedCostPreview::baseQuote('1', '3'));
+        self::assertSame('0.000001', LandedCostPreview::baseQuote('0.000001', '2'));
+        self::assertGreaterThan(0, LandedCostPreview::compareUnit('100.000001', '100.00'));
+        self::assertLessThan(0, LandedCostPreview::compareUnit('0.01', '0.010001'));
+        self::assertSame(0, LandedCostPreview::compareUnit('100.0', '100.000000'));
+    }
+
     public function test_nonzero_expense_requires_positive_basis(): void
     {
         $this->expectException(InvalidArgumentException::class);

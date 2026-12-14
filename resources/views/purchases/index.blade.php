@@ -2,9 +2,9 @@
 @section('title', 'Purchases')
 @section('content')
 <h1>Purchases &amp; suppliers</h1>
-<p>SCZ-08A: purchase folders, physical receiving and provisional landed-cost preview. Recording goods or finalizing a folder does not post inventory, payments, supplier debt or accounting entries.</p>
+<p>SCZ-08B: purchase folders, physical receiving and versioned landed costs. Recording goods or finalizing a folder does not post inventory, payments, supplier debt or accounting entries.</p>
 @if (session()->has('purchase_message'))<p class="scz-cat-message" role="status">{{ session('purchase_message') }}</p>@endif
-<nav class="scz-cat-actions"><a href="/management/purchases#purchase-entry">New purchase draft</a><a href="#purchase-groups">Purchase folders</a><a href="#purchase-history">Draft history</a><a href="#supplier-list">Suppliers</a><a href="/management/catalogue">Product catalogue</a></nav>
+<nav class="scz-cat-actions"><a href="/management/purchases#purchase-entry">New purchase draft</a><a href="#purchase-groups">Purchase folders</a><a href="#purchase-history">Draft history</a><a href="#supplier-list">Suppliers</a><a href="/management/purchases/pricing">Purchase account &amp; pricing</a><a href="/management/catalogue">Product catalogue</a></nav>
 <section id="purchase-groups" class="rounded border p-4 scz-media-selected"><h2>Consignment groups — current branch</h2>
 <p>Create one group for a vehicle or shared delivery. Select that group for each supplier invoice. Finalize the receiving record after every non-cancelled invoice is verified and physically checked. No stock or financial posting yet.</p>
 <form method="post" action="/management/purchases/groups">@csrf
@@ -50,6 +50,19 @@
 <div class="scz-table-scroll"><table><thead><tr><th>Supplier / invoice</th><th>Product</th><th>Purchased price / purchase unit</th><th>Accepted base qty</th><th>Net line value</th><th>Allocated expense</th><th>Landed line value</th><th>Proposed cost / base unit</th></tr></thead><tbody>
 @foreach ($landedPreview['rows'] as $cost)<tr><td>{{ $cost['supplier'] }}<br>{{ $cost['reference'] }}</td><td>{{ $cost['product'] }}<br><small>{{ $cost['sku'] }}</small></td><td>₦{{ $cost['purchase_price'] }} / {{ $cost['purchase_unit'] }}</td><td>{{ $cost['base_qty'] }}</td><td>₦{{ $cost['net'] }}</td><td>₦{{ $cost['expense'] }}</td><td>₦{{ $cost['landed'] }}</td><td>₦{{ $cost['base_cost'] }}</td></tr>@endforeach
 </tbody></table></div>
+@if (!$costVersions->contains('group_version', $activeGroup->version))
+<form method="post" action="/management/purchases/groups/{{ $activeGroup->public_id }}/cost-version">@csrf
+<input type="hidden" name="version" value="{{ $activeGroup->version }}">
+<label>Review note <input name="reason" required maxlength="240"></label>
+<label><input type="checkbox" name="confirm" value="yes" required> Confirm all recorded shared expenses are directly attributable and eligible for this provisional calculation; tax and supplier differences have been reviewed.</label>
+<button>Save immutable cost version</button></form>
+@else <p role="status">A cost record has already been saved for this folder version.</p>@endif
+@endif
+@if ($costVersions->isNotEmpty())
+<h3>Saved cost versions</h3>
+<div class="scz-table-scroll"><table><thead><tr><th>Folder version</th><th>Net value</th><th>Expenses</th><th>Landed value</th><th>Review note</th></tr></thead><tbody>
+@foreach ($costVersions as $saved)<tr><td>{{ $saved->group_version }}</td><td>₦{{ $saved->net_amount }}</td><td>₦{{ $saved->expense_amount }}</td><td>₦{{ $saved->landed_amount }}</td><td>{{ $saved->reason }}</td></tr>@endforeach
+</tbody></table></div><a href="/management/purchases/pricing">Open purchase account and recorded cost lines</a>
 @endif
 </section>
 @endif

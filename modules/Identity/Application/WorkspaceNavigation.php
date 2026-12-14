@@ -34,6 +34,7 @@ final readonly class WorkspaceNavigation
             }
             if ($allowed('purchases.read')) {
                 $links[] = ['id' => 'purchases', 'label' => 'Purchases & suppliers', 'href' => '/management/purchases', 'group' => 'Business'];
+                $links[] = ['id' => 'pricing', 'label' => 'Purchase account & pricing', 'href' => '/management/purchases/pricing', 'group' => 'Business'];
             }
             if ($allowed('staff.create')) {
                 $links[] = ['id' => 'staff', 'label' => 'Employees', 'href' => '/management/staff', 'group' => 'Administration'];

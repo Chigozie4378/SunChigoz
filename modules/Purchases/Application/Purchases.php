@@ -61,6 +61,7 @@ final readonly class Purchases
                 'expenses' => $expenses,
                 'expenseTotal' => $expenseTotal,
                 'landedPreview' => $activeGroup === null ? null : $this->landedPreview($activeGroup, $expenseTotal),
+                'costVersions' => $activeGroup === null ? collect() : DB::table('pur_cost_versions')->where('group_id', $activeGroup->id)->orderByDesc('group_version')->get(),
                 'expenseKey' => bin2hex(random_bytes(16)),
                 'receiptReview' => $selected === null ? null : DB::table('pur_receipt_reviews')->where('draft_id', $selected->id)->first(),
                 'suppliers' => DB::table('pur_suppliers')->orderBy('name')->get(),
@@ -123,7 +124,7 @@ final readonly class Purchases
                     if ($actual === null || (string) $actual->damaged_qty !== '0.000000' || (string) $actual->missing_qty !== '0.000000' || (string) $actual->accepted_base_qty !== (string) $line->base_qty) {
                         throw new InvalidArgumentException('Resolve damaged or missing goods before calculating landed cost.');
                     }
-                    $rows[] = ['supplier' => (string) $receipt->supplier_name, 'reference' => (string) ($receipt->reference ?? $receipt->public_id), 'product' => (string) $line->product_name, 'sku' => (string) $line->sku, 'purchase_price' => (string) $line->unit_cost, 'purchase_unit' => (string) $line->unit_code, 'base_qty' => (string) $actual->accepted_base_qty, 'net' => PurchaseInput::grandTotal((string) $line->billed_amount, $discounts[$i], '0.00')];
+                    $rows[] = ['draft_line_id' => (string) $line->id, 'product_id' => (string) $line->product_id, 'supplier_id' => (string) $receipt->supplier_id, 'receipt_id' => (string) $receipt->id, 'receipt_version' => (string) $receipt->version, 'invoice_date' => (string) $receipt->invoice_date, 'billed_amount' => (string) $line->billed_amount, 'discount_share' => $discounts[$i], 'receiving_id' => (string) $receiving->id, 'billed_qty' => (string) $line->billed_qty, 'purchase_factor' => (string) $line->purchase_factor, 'quote_base' => LandedCostPreview::baseQuote((string) $line->unit_cost, (string) $line->purchase_factor), 'supplier' => (string) $receipt->supplier_name, 'reference' => (string) ($receipt->reference ?? $receipt->public_id), 'product' => (string) $line->product_name, 'sku' => (string) $line->sku, 'purchase_price' => (string) $line->unit_cost, 'purchase_unit' => (string) $line->unit_code, 'base_qty' => (string) $actual->accepted_base_qty, 'net' => PurchaseInput::grandTotal((string) $line->billed_amount, $discounts[$i], '0.00')];
                 }
             }
             $weights = array_column($rows, 'net');
@@ -142,6 +143,143 @@ final readonly class Purchases
         }
 
         return $result;
+    }
+
+    /** @param array<string, mixed> $data */
+    public function saveCostVersion(string $token, string $fp, int $now, string $publicId, array $data): ?string
+    {
+        return DB::transaction(function () use ($token, $fp, $now, $publicId, $data): ?string {
+            $actor = $this->access->authorize($token, $fp, $now, true);
+            if ($actor === null) {
+                return null;
+            }
+            $group = DB::table('pur_groups')->where('branch_id', $actor->branch_id)->where('public_id', $publicId)->lockForUpdate()->first();
+            if ($group === null || $group->status !== 'finalized' || (string) $group->version !== ($data['version'] ?? null)) {
+                return 'Folder changed or is not finalized. Reload before saving costs.';
+            }
+            if (DB::table('pur_cost_versions')->where('group_id', $group->id)->where('group_version', $group->version)->exists()) {
+                return 'This folder version already has an immutable cost record.';
+            }
+            if (($data['confirm'] ?? null) !== 'yes') {
+                return 'Confirm expense eligibility and review of the cost basis.';
+            }
+            try {
+                $reason = PurchaseInput::text($data['reason'] ?? null, 240);
+                $expenses = DB::table('pur_group_expenses')->where('group_id', $group->id)->orderBy('id')->get();
+                $total = PurchaseInput::total($expenses->map(static fn ($expense): string => (string) $expense->amount)->all());
+                $preview = $this->landedPreview($group, $total);
+                if ($preview['error'] !== '') {
+                    return $preview['error'];
+                }
+            } catch (InvalidArgumentException $e) {
+                return $e->getMessage();
+            }
+            $version = DB::table('pur_cost_versions')->insertGetId(['group_id' => $group->id, 'group_version' => $group->version, 'method' => 'net-value-v1', 'net_amount' => $preview['net'], 'expense_amount' => $total, 'landed_amount' => $preview['landed'], 'expense_inputs' => json_encode($expenses->all(), JSON_THROW_ON_ERROR), 'reason' => $reason, 'approved_by' => $actor->employee_id, 'approved_at' => $now]);
+            foreach ($preview['rows'] as $row) {
+                // Compare a receipt only on first recognition, excluding this folder (reallocation is not a new supplier quote).
+                $seen = DB::table('pur_cost_lines')->where('draft_line_id', $row['draft_line_id'])->exists();
+                $previous = $seen ? null : DB::table('pur_cost_lines as l')->join('pur_cost_versions as v', 'v.id', '=', 'l.cost_version_id')->join('pur_groups as g', 'g.id', '=', 'v.group_id')->where('g.branch_id', $actor->branch_id)->where('g.id', '<>', $group->id)->where('l.product_id', $row['product_id'])->where('l.supplier_id', $row['supplier_id'])->whereIn('l.id', DB::table('pur_cost_lines')->selectRaw('MIN(id)')->where('product_id', $row['product_id'])->where('supplier_id', $row['supplier_id'])->groupBy('draft_line_id'))->orderByDesc('l.id')->first(['l.id', 'l.quote_base']);
+                $line = DB::table('pur_cost_lines')->insertGetId(['public_id' => bin2hex(random_bytes(16)), 'cost_version_id' => $version, 'draft_line_id' => $row['draft_line_id'], 'product_id' => $row['product_id'], 'supplier_id' => $row['supplier_id'], 'quote_base' => $row['quote_base'], 'net_amount' => $row['net'], 'expense_amount' => $row['expense'], 'landed_amount' => $row['landed'], 'base_cost' => $row['base_cost'], 'inputs' => json_encode($row, JSON_THROW_ON_ERROR)]);
+                if ($previous !== null) {
+                    $change = LandedCostPreview::compareUnit($row['quote_base'], (string) $previous->quote_base);
+                    if ($change !== 0) {
+                        DB::table('pur_cost_reviews')->insert(['public_id' => bin2hex(random_bytes(16)), 'cost_line_id' => $line, 'previous_line_id' => $previous->id, 'direction' => $change > 0 ? 'increase' : 'decrease']);
+                    }
+                }
+            }
+            $this->audit($actor, 'cost_version', (int) $version, 'approve', null, ['group_id' => $group->id, 'group_version' => $group->version, 'landed' => $preview['landed'], 'reason' => $reason, 'posting' => false], $now);
+
+            return '';
+        }, 3);
+    }
+
+    /** @return array<string, mixed>|null */
+    public function pricingAccount(string $token, string $fp, int $now): ?array
+    {
+        return DB::transaction(function () use ($token, $fp, $now): ?array {
+            $actor = $this->access->authorize($token, $fp, $now);
+            if ($actor === null) {
+                return null;
+            }
+            $lines = DB::table('pur_cost_lines as l')->join('pur_cost_versions as v', 'v.id', '=', 'l.cost_version_id')->join('pur_groups as g', 'g.id', '=', 'v.group_id')->where('g.branch_id', $actor->branch_id)->orderByDesc('l.id')->select('l.*', 'g.public_id as folder', 'g.vehicle', 'g.status as folder_status', 'g.version as current_version', 'v.group_version', 'v.approved_at')->paginate(25);
+            $productIds = $lines->getCollection()->pluck('product_id')->unique()->all();
+            $latest = DB::table('pur_price_proposals')->whereIn('product_id', $productIds)->selectRaw('MAX(id) AS id')->groupBy('product_id');
+            $prices = DB::table('pur_price_proposals')->whereIn('id', $latest)->get()->keyBy('product_id');
+            $reviewQuery = DB::table('pur_cost_reviews as r')->join('pur_cost_lines as l', 'l.id', '=', 'r.cost_line_id')->join('pur_cost_lines as old', 'old.id', '=', 'r.previous_line_id')->join('pur_cost_versions as v', 'v.id', '=', 'l.cost_version_id')->join('pur_groups as g', 'g.id', '=', 'v.group_id')->where('g.branch_id', $actor->branch_id)->whereNull('r.reviewed_at');
+            $reviewCount = (clone $reviewQuery)->count();
+            $reviews = $reviewQuery->orderBy('r.id')->limit(50)->get(['r.*', 'l.inputs', 'l.quote_base', 'l.base_cost', 'old.quote_base as previous_quote', 'old.base_cost as previous_cost', 'g.public_id as folder']);
+
+            return ['costLines' => $lines, 'prices' => $prices, 'reviewCount' => $reviewCount, 'reviews' => $reviews, 'canWrite' => $this->access->authorize($token, $fp, $now, true) !== null];
+        }, 3);
+    }
+
+    /** @param array<string, mixed> $data */
+    public function acknowledgeCost(string $token, string $fp, int $now, string $id, array $data): ?string
+    {
+        return DB::transaction(function () use ($token, $fp, $now, $id, $data): ?string {
+            $actor = $this->access->authorize($token, $fp, $now, true);
+            if ($actor === null) {
+                return null;
+            }
+            $review = DB::table('pur_cost_reviews as r')->join('pur_cost_lines as l', 'l.id', '=', 'r.cost_line_id')->join('pur_cost_versions as v', 'v.id', '=', 'l.cost_version_id')->join('pur_groups as g', 'g.id', '=', 'v.group_id')->where('g.branch_id', $actor->branch_id)->where('r.public_id', $id)->lockForUpdate()->first(['r.*']);
+            if ($review === null || $review->reviewed_at !== null) {
+                return 'Review unavailable or already acknowledged.';
+            }
+            try {
+                $reason = PurchaseInput::text($data['reason'] ?? null, 240);
+            } catch (InvalidArgumentException $e) {
+                return $e->getMessage();
+            }
+            DB::table('pur_cost_reviews')->where('id', $review->id)->update(['reviewed_by' => $actor->employee_id, 'reviewed_at' => $now, 'reason' => $reason]);
+            $this->audit($actor, 'cost_review', (int) $review->id, 'acknowledge', null, ['reason' => $reason, 'repriced' => false], $now);
+
+            return '';
+        }, 3);
+    }
+
+    /** @param array<string, mixed> $data */
+    public function proposePrices(string $token, string $fp, int $now, string $id, array $data): ?string
+    {
+        return DB::transaction(function () use ($token, $fp, $now, $id, $data): ?string {
+            $actor = $this->access->authorize($token, $fp, $now, true);
+            if ($actor === null) {
+                return null;
+            }
+            $line = DB::table('pur_cost_lines as l')->join('pur_cost_versions as v', 'v.id', '=', 'l.cost_version_id')->join('pur_groups as g', 'g.id', '=', 'v.group_id')->where('g.branch_id', $actor->branch_id)->where('g.status', 'finalized')->whereColumn('g.version', 'v.group_version')->where('l.public_id', $id)->lockForUpdate()->first(['l.*']);
+            if ($line === null) {
+                return 'Choose a cost record from a current finalized folder version.';
+            }
+            $source = DB::table('pur_draft_lines')->where('id', $line->draft_line_id)->first();
+            $product = $source === null ? null : $this->products->resolve((string) $source->sku);
+            if ($product === null || (string) $product->id !== (string) $line->product_id) {
+                return 'Catalogue identity changed or the product is inactive. Review before pricing.';
+            }
+            $old = DB::table('pur_price_proposals')->where('product_id', $line->product_id)->orderByDesc('version')->lockForUpdate()->first();
+            if ((string) ($old->version ?? 0) !== ($data['version'] ?? null) || ($data['confirm'] ?? null) !== 'yes') {
+                return 'Price proposal changed or was not confirmed. Reload and review.';
+            }
+            try {
+                $reason = PurchaseInput::text($data['reason'] ?? null, 240);
+                $values = [];
+                // Conservative provisional floor: highest cost of this product in the selected allocation.
+                $floor = (string) DB::table('pur_cost_lines')->where('cost_version_id', $line->cost_version_id)->where('product_id', $line->product_id)->max('base_cost');
+                foreach (['bulk', 'wholesale', 'retail'] as $tier) {
+                    $raw = PurchaseInput::text($data[$tier] ?? null, 20);
+                    $price = PurchaseInput::money($raw);
+                    // Six-place unit price range; no silently rounded below-cost proposal.
+                    if ($price === '0.00' || LandedCostPreview::compareUnit($price, $floor) < 0) {
+                        throw new InvalidArgumentException('Every proposed tier must be positive and at least the selected allocation cost.');
+                    }
+                    $values[$tier] = $price;
+                }
+            } catch (InvalidArgumentException $e) {
+                return $e->getMessage();
+            }
+            $revision = DB::table('pur_price_proposals')->insertGetId($values + ['product_id' => $line->product_id, 'cost_line_id' => $line->id, 'version' => (int) ($old->version ?? 0) + 1, 'reason' => $reason, 'created_by' => $actor->employee_id, 'created_at' => $now]);
+            $this->audit($actor, 'price_proposal', (int) $revision, 'propose', $old === null ? null : (array) $old, $values + ['reason' => $reason, 'cost_line_id' => $line->id, 'published' => false], $now);
+
+            return '';
+        }, 3);
     }
 
     /** @return list<array{sku: string, name: string, model: string, brand: string, unit: string}>|null */

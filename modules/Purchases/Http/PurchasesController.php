@@ -70,6 +70,40 @@ final readonly class PurchasesController
         ])->header('Cache-Control', 'no-store, private');
     }
 
+    public function pricing(Request $request): Response
+    {
+        $data = $this->purchases->pricingAccount($this->token($request), $this->fingerprint($request), time());
+        if ($data === null) {
+            abort(403);
+        }
+
+        return response()->view('purchases.pricing', $data)->header('Cache-Control', 'no-store, private');
+    }
+
+    public function saveCostVersion(Request $request, string $id): RedirectResponse
+    {
+        return $this->result($this->purchases->saveCostVersion($this->token($request), $this->fingerprint($request), time(), $id, $request->only(['version', 'reason', 'confirm'])), '?group_filter='.$id.'#purchase-cost-preview');
+    }
+
+    public function acknowledgeCost(Request $request, string $id): RedirectResponse
+    {
+        return $this->pricingResult($this->purchases->acknowledgeCost($this->token($request), $this->fingerprint($request), time(), $id, $request->only(['reason'])));
+    }
+
+    public function proposePrices(Request $request, string $id): RedirectResponse
+    {
+        return $this->pricingResult($this->purchases->proposePrices($this->token($request), $this->fingerprint($request), time(), $id, $request->only(['bulk', 'wholesale', 'retail', 'version', 'reason', 'confirm'])));
+    }
+
+    private function pricingResult(?string $message): RedirectResponse
+    {
+        if ($message === null) {
+            abort(403);
+        }
+
+        return redirect('/management/purchases/pricing')->with('purchase_message', $message === '' ? 'Saved for internal review. No selling price published.' : $message)->header('Cache-Control', 'no-store, private');
+    }
+
     public function search(Request $request): JsonResponse
     {
         $fp = $this->fingerprint($request);

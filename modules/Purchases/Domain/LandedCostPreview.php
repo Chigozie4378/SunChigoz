@@ -125,6 +125,21 @@ final class LandedCostPreview
         return $result;
     }
 
+    /** Original supplier quote per base unit, rounded half up to six decimal places. */
+    public static function baseQuote(string $price, string $factor): string
+    {
+        $digits = self::trimDigits(str_replace('.', '', PurchaseInput::decimal($price, false)));
+        $denominator = self::trimDigits(str_replace('.', '', PurchaseInput::decimal($factor)));
+
+        return self::format(self::divide(self::trimDigits($digits.'000000'), $denominator, true), 6);
+    }
+
+    /** Compare non-negative fixed point values with up to six fractional places, without floats. */
+    public static function compareUnit(string $left, string $right): int
+    {
+        return self::cmp(self::trimDigits(str_replace('.', '', PurchaseInput::decimal($left, false))), self::trimDigits(str_replace('.', '', PurchaseInput::decimal($right, false))));
+    }
+
     /** Landed unit value, rounded half up at six decimal places; line total remains authoritative. */
     public static function unitCost(string $amount, string $baseQuantity): string
     {

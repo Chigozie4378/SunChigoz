@@ -57,6 +57,10 @@ Route::domain(config('sunchigoz.inventory_host'))->group(function (): void {
         Route::post('/gallery/upload', [GalleryController::class, 'upload']);
         Route::post('/gallery/rename/{id}', [GalleryController::class, 'rename'])->where('id', '[a-f0-9]{32}');
         Route::get('/purchases', [PurchasesController::class, 'index'])->middleware(RequireManagementPageSession::class);
+        Route::get('/purchases/pricing', [PurchasesController::class, 'pricing'])->middleware(RequireManagementPageSession::class);
+        Route::post('/purchases/groups/{id}/cost-version', [PurchasesController::class, 'saveCostVersion'])->where('id', '[a-f0-9]{32}');
+        Route::post('/purchases/pricing/reviews/{id}', [PurchasesController::class, 'acknowledgeCost'])->where('id', '[a-f0-9]{32}');
+        Route::post('/purchases/pricing/proposals/{id}', [PurchasesController::class, 'proposePrices'])->where('id', '[a-f0-9]{32}');
         Route::get('/purchases/products', [PurchasesController::class, 'search']);
         Route::post('/purchases/products', [PurchasesController::class, 'createProduct']);
         Route::post('/purchases/suppliers', [PurchasesController::class, 'supplier']);

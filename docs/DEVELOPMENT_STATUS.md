@@ -93,3 +93,6 @@ Exact committed baseline 8771eea. Visible product names with internally selected
 
 ## SCZ-08A candidate (2026-12-14)
 Exact baseline b045dcf; theme-aware product/model/brand suggestions, and read-only landed-cost preview for finalized clean folders using net purchase-value weighting. No pricing write, stock posting, accounting posting, allocation persistence, cost-change alert or formal gate closure. Tax, shortages and supplier errors block preview pending reconciliation. See architecture/SCZ-08A_LANDED_PREVIEW.md.
+
+## SCZ-08B candidate (2026-12-14)
+Exact baseline c9f2b30. Approved provisional allocation snapshots, supplier quote-change review and central internal price proposals; no live repricing, stock or finance posting. Local/CI/browser acceptance, financial reconciliation, allocation deltas and R0/R1 remain open. See architecture/SCZ-08B_COST_REVIEW.md.
