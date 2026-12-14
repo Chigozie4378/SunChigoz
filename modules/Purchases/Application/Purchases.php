@@ -197,7 +197,7 @@ final readonly class Purchases
     public function pricingAccount(string $token, string $fp, int $now): ?array
     {
         return DB::transaction(function () use ($token, $fp, $now): ?array {
-            $actor = $this->access->authorize($token, $fp, $now);
+            $actor = $this->access->authorizePricing($token, $fp, $now);
             if ($actor === null) {
                 return null;
             }
@@ -207,9 +207,11 @@ final readonly class Purchases
             $prices = DB::table('pur_price_proposals')->whereIn('id', $latest)->get()->keyBy('product_id');
             $reviewQuery = DB::table('pur_cost_reviews as r')->join('pur_cost_lines as l', 'l.id', '=', 'r.cost_line_id')->join('pur_cost_lines as old', 'old.id', '=', 'r.previous_line_id')->join('pur_cost_versions as v', 'v.id', '=', 'l.cost_version_id')->join('pur_groups as g', 'g.id', '=', 'v.group_id')->where('g.branch_id', $actor->branch_id)->whereNull('r.reviewed_at');
             $reviewCount = (clone $reviewQuery)->count();
+            $increases = (clone $reviewQuery)->where('r.direction', 'increase')->count();
+            $published = DB::table('pur_price_publications as p')->join('pur_price_proposals as q', 'q.id', '=', 'p.proposal_id')->whereIn('p.id', DB::table('pur_price_publications')->whereIn('product_id', $productIds)->where('effective_at', '<=', $now)->selectRaw('MAX(id)')->groupBy('product_id'))->get(['p.*', 'q.version', 'q.bulk', 'q.wholesale', 'q.retail'])->keyBy('product_id');
             $reviews = $reviewQuery->orderBy('r.id')->limit(50)->get(['r.*', 'l.inputs', 'l.quote_base', 'l.base_cost', 'old.quote_base as previous_quote', 'old.base_cost as previous_cost', 'g.public_id as folder']);
 
-            return ['costLines' => $lines, 'prices' => $prices, 'reviewCount' => $reviewCount, 'reviews' => $reviews, 'canWrite' => $this->access->authorize($token, $fp, $now, true) !== null];
+            return ['costLines' => $lines, 'prices' => $prices, 'reviewCount' => $reviewCount, 'reviews' => $reviews, 'canWrite' => $this->access->authorizePricing($token, $fp, $now, true) !== null, 'canApprove' => $this->access->authorize($token, $fp, $now, true) !== null, 'published' => $published, 'increases' => $increases, 'decreases' => $reviewCount - $increases];
         }, 3);
     }
 
@@ -241,7 +243,7 @@ final readonly class Purchases
     public function proposePrices(string $token, string $fp, int $now, string $id, array $data): ?string
     {
         return DB::transaction(function () use ($token, $fp, $now, $id, $data): ?string {
-            $actor = $this->access->authorize($token, $fp, $now, true);
+            $actor = $this->access->authorizePricing($token, $fp, $now, true);
             if ($actor === null) {
                 return null;
             }
@@ -277,6 +279,60 @@ final readonly class Purchases
             }
             $revision = DB::table('pur_price_proposals')->insertGetId($values + ['product_id' => $line->product_id, 'cost_line_id' => $line->id, 'version' => (int) ($old->version ?? 0) + 1, 'reason' => $reason, 'created_by' => $actor->employee_id, 'created_at' => $now]);
             $this->audit($actor, 'price_proposal', (int) $revision, 'propose', $old === null ? null : (array) $old, $values + ['reason' => $reason, 'cost_line_id' => $line->id, 'published' => false], $now);
+
+            return '';
+        }, 3);
+    }
+
+    /** @param array<string, mixed> $data */
+    public function publishPrices(string $token, string $fp, int $now, string $id, array $data): ?string
+    {
+        return DB::transaction(function () use ($token, $fp, $now, $id, $data): ?string {
+            $actor = $this->access->authorize($token, $fp, $now, true);
+            if ($actor === null) {
+                return null;
+            }
+            $line = DB::table('pur_cost_lines as l')->join('pur_cost_versions as v', 'v.id', '=', 'l.cost_version_id')->join('pur_groups as g', 'g.id', '=', 'v.group_id')->where('g.branch_id', $actor->branch_id)->where('g.status', 'finalized')->whereColumn('g.version', 'v.group_version')->where('l.public_id', $id)->lockForUpdate()->first(['l.*']);
+            if ($line === null) {
+                return 'Cost basis is no longer current. Prepare a new proposal.';
+            }
+            $source = DB::table('pur_draft_lines')->where('id', $line->draft_line_id)->first();
+            $product = $source === null ? null : $this->products->resolve((string) $source->sku);
+            if ($product === null || (string) $product->id !== (string) $line->product_id) {
+                return 'Catalogue identity changed or the product is inactive.';
+            }
+            $proposal = DB::table('pur_price_proposals')->where('product_id', $line->product_id)->orderByDesc('version')->lockForUpdate()->first();
+            if ($proposal === null || (string) $proposal->cost_line_id !== (string) $line->id || (string) $proposal->version !== ($data['version'] ?? null) || ($data['confirm'] ?? null) !== 'yes') {
+                return 'Proposal changed or was not confirmed. Reload and review.';
+            }
+            if (DB::table('pur_price_publications')->where('proposal_id', $proposal->id)->exists()) {
+                return 'This proposal is already published.';
+            }
+            try {
+                $reason = PurchaseInput::text($data['reason'] ?? null, 240);
+                // Global central price: conservative maximum of current finalized allocations, not stock valuation.
+                $floor = (string) DB::table('pur_cost_lines as l')->join('pur_cost_versions as v', 'v.id', '=', 'l.cost_version_id')->join('pur_groups as g', 'g.id', '=', 'v.group_id')->where('l.product_id', $line->product_id)->where('g.status', 'finalized')->whereColumn('g.version', 'v.group_version')->max('l.base_cost');
+                if ($floor === '') {
+                    return 'No current cost basis available.';
+                }
+                foreach (['bulk', 'wholesale', 'retail'] as $tier) {
+                    if (LandedCostPreview::compareUnit((string) $proposal->{$tier}, $floor) < 0) {
+                        return 'A proposed tier is below the current allocation cost floor. Prepare a new proposal.';
+                    }
+                }
+            } catch (InvalidArgumentException $e) {
+                return $e->getMessage();
+            }
+            $previous = DB::table('pur_price_publications')->where('product_id', $line->product_id)->orderByDesc('id')->first();
+            if ($previous !== null && (int) $previous->effective_at > $now) {
+                return 'Server time precedes the last publication. Review clock before publishing.';
+            }
+            $code = $data['code'] ?? null;
+            if (! is_string($code) || ! preg_match('/^[0-9]{6}$/D', $code) || ! $this->access->approvePricing($token, $fp, $now, $code)) {
+                return 'Fresh Director authenticator code required. No price published.';
+            }
+            $publication = DB::table('pur_price_publications')->insertGetId(['proposal_id' => $proposal->id, 'product_id' => $line->product_id, 'cost_floor' => $floor, 'approved_by' => $actor->employee_id, 'effective_at' => $now, 'reason' => $reason]);
+            $this->audit($actor, 'price_publication', (int) $publication, 'publish', $previous === null ? null : (array) $previous, ['proposal_id' => $proposal->id, 'bulk' => $proposal->bulk, 'wholesale' => $proposal->wholesale, 'retail' => $proposal->retail, 'cost_floor' => $floor, 'reason' => $reason, 'effective_at' => $now], $now);
 
             return '';
         }, 3);

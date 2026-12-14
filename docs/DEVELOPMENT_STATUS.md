@@ -96,3 +96,7 @@ Exact baseline b045dcf; theme-aware product/model/brand suggestions, and read-on
 
 ## SCZ-08B candidate (2026-12-14)
 Exact baseline c9f2b30. Approved provisional allocation snapshots, supplier quote-change review and central internal price proposals; no live repricing, stock or finance posting. Local/CI/browser acceptance, financial reconciliation, allocation deltas and R0/R1 remain open. See architecture/SCZ-08B_COST_REVIEW.md.
+
+## SCZ-08C candidate (2026-12-14)
+
+Central price publications, Manager proposal delegation, current-cost recheck and branch review counts prepared. Local integration, browser acceptance and hosted CI pending. Effective central prices are not consumed by POS or ecommerce. Branch overrides, quantity eligibility, tax, final inventory floor, discrepancy reconciliation, general Manager role matrix and release gates remain open.

@@ -84,6 +84,7 @@ final readonly class AccessAdministration
 
             foreach ($rows as $row) {
                 $row->role_change_allowed = $roleAllowed && $this->allRoleBranchesPermitted($actor, (int) $row->id);
+                $row->pricing_effect = DB::table('iam_employee_permissions')->where('employee_id', $row->id)->where('branch_id', $branch)->where('permission_code', 'pricing.propose')->value('effect');
             }
 
             return ['staff' => array_values($rows->all()), 'roleAllowed' => $roleAllowed, 'workspaceAllowed' => $workspaceAllowed];
@@ -92,9 +93,9 @@ final readonly class AccessAdministration
 
     public function change(string $token, string $fp, int $id, string $action, string $value, string $code, int $now): bool
     {
-        if ($id < 1 || ! in_array($action, ['role', 'workspace'], true)
+        if ($id < 1 || ! in_array($action, ['role', 'workspace', 'pricing'], true)
             || ($action === 'role' && (Role::tryFrom($value) === null || $value === Role::Director->value))
-            || ($action === 'workspace' && ! in_array($value, ['allow', 'deny', 'inherit'], true))) {
+            || ($action !== 'role' && ! in_array($value, ['allow', 'deny', 'inherit'], true))) {
             return false;
         }
 
@@ -112,18 +113,23 @@ final readonly class AccessAdministration
                 || ($action === 'role' && ! $this->allRoleBranchesPermitted($actor, $id))) {
                 return false;
             }
-            $permission = DB::table('iam_employee_permissions')->where('employee_id', $id)->where('branch_id', $branch)->where('permission_code', PermissionCatalog::WORKSPACE);
+            if ($action === 'pricing' && ($target->role_code !== 'manager' || $target->status !== 'active')) {
+                return false;
+            }
+            $permissionCode = $action === 'pricing' ? 'pricing.propose' : PermissionCatalog::WORKSPACE;
+            $permission = DB::table('iam_employee_permissions')->where('employee_id', $id)->where('branch_id', $branch)->where('permission_code', $permissionCode);
             $old = $action === 'role' ? (string) $target->role_code : (string) ($permission->value('effect') ?? 'inherit');
             if ($old === $value || ($action === 'workspace' && ($target->status === 'pending' || $target->password_hash === null)) || ! $this->fresh($actor, $code, $now)) {
                 return false;
             }
             if ($action === 'role') {
                 DB::table('iam_employees')->where('id', $id)->update(['role_code' => $value]);
+                DB::table('iam_employee_permissions')->where('employee_id', $id)->where('permission_code', 'pricing.propose')->delete();
             } elseif ($value === 'inherit') {
                 $permission->delete();
             } else {
                 DB::table('iam_employee_permissions')->updateOrInsert(['employee_id' => $id, 'branch_id' => $branch,
-                    'permission_code' => PermissionCatalog::WORKSPACE], ['effect' => $value]);
+                    'permission_code' => $permissionCode], ['effect' => $value]);
             }
             $this->invalidate($id, $now);
             $this->audit($actor, $id, $branch, 'staff.'.$action.'.'.$old.'.'.$value, $now);

@@ -13,7 +13,7 @@ final readonly class WorkspaceNavigation
 {
     public function __construct(private StaffAuthentication $auth, private Branches $branches) {}
 
-    /** @return array{branch: string, links: list<array{id: string, label: string, href: string, group: string}>}|null */
+    /** @return array{branch: string, branch_id: int, links: list<array{id: string, label: string, href: string, group: string}>}|null */
     public function build(stdClass $actor, string $fingerprint, int $now): ?array
     {
         $device = $this->auth->device($fingerprint, $now);
@@ -47,9 +47,12 @@ final readonly class WorkspaceNavigation
             }
             $links[] = ['id' => 'devices', 'label' => 'Authorized computers', 'href' => '/management/devices', 'group' => 'Administration'];
         }
+        if ($actor->role_code === 'manager' && DB::table('iam_employee_permissions')->where('employee_id', $actor->employee_id)->where('branch_id', $branch)->where('permission_code', 'pricing.propose')->where('effect', 'allow')->exists()) {
+            $links[] = ['id' => 'pricing', 'label' => 'Purchase account & pricing', 'href' => '/management/purchases/pricing', 'group' => 'Business'];
+        }
         $links[] = ['id' => 'account', 'label' => 'Account security', 'href' => '/management/account', 'group' => 'Personal'];
         $links[] = ['id' => 'sessions', 'label' => 'My sessions', 'href' => '/management/sessions', 'group' => 'Personal'];
 
-        return ['branch' => $this->branches->name($branch) ?? 'Current branch', 'links' => $links];
+        return ['branch' => $this->branches->name($branch) ?? 'Current branch', 'branch_id' => $branch, 'links' => $links];
     }
 }

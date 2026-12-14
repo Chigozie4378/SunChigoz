@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Shared\ModuleDefinition;
 use App\Shared\ModuleRegistry;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Modules\Catalogue\CatalogueServiceProvider;
 use Modules\Catalogue\PublicApi\MediaAssociations;
@@ -20,10 +21,23 @@ use Modules\Organization\OrganizationServiceProvider;
 use Modules\Organization\PublicApi\Branches;
 use Modules\Platform\PlatformServiceProvider;
 use Modules\Platform\PublicApi\CorrelationIdGenerator;
+use Modules\Purchases\PublicApi\PricingRead;
 use Modules\Purchases\PurchasesServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
+    public function boot(): void
+    {
+        View::composer('identity.layout', function (\Illuminate\View\View $view): void {
+            $shell = request()->attributes->get('scz.shell');
+            $count = 0;
+            if (is_array($shell) && in_array('pricing', array_column($shell['links'], 'id'), true)) {
+                $count = $this->app->make(PricingRead::class)->pendingReviews((int) $shell['branch_id']);
+            }
+            $view->with('pricingNoticeCount', $count);
+        });
+    }
+
     public function register(): void
     {
         $registry = new ModuleRegistry([
@@ -73,6 +87,7 @@ class AppServiceProvider extends ServiceProvider
                     'database/migrations/2026_12_09_000015_grant_director_branch_and_recovery_administration.php',
                     'database/migrations/2026_12_11_000021_grant_catalogue_permissions.php',
                     'database/migrations/2026_12_12_000026_grant_purchase_permissions.php',
+                    'database/migrations/2026_12_14_000038_grant_pricing_permission.php',
                 ],
                 permissions: [PermissionCatalog::WORKSPACE, ...PermissionCatalog::PROTECTED],
                 events: [],
@@ -114,7 +129,7 @@ class AppServiceProvider extends ServiceProvider
                 owner: 'Supplier records, consignment groups and purchase drafts',
                 provider: PurchasesServiceProvider::class,
                 dependencies: ['Identity', 'Catalogue', 'Organization'],
-                contracts: [],
+                contracts: [PricingRead::class],
                 migrations: [
                     'database/migrations/2026_12_12_000027_create_purchase_suppliers.php',
                     'database/migrations/2026_12_12_000028_create_purchase_drafts.php',
@@ -127,6 +142,7 @@ class AppServiceProvider extends ServiceProvider
                     'database/migrations/2026_12_14_000035_extend_purchase_group_lifecycle.php',
                     'database/migrations/2026_12_14_000036_create_purchase_receiving.php',
                     'database/migrations/2026_12_14_000037_create_purchase_cost_versions.php',
+                    'database/migrations/2026_12_14_000039_create_price_publications.php',
                 ],
                 permissions: [],
                 events: [],

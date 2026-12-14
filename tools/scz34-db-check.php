@@ -27,6 +27,7 @@ use Modules\Identity\Domain\Totp;
 use Modules\Identity\PublicApi\WorkspaceAccess;
 use Modules\Media\Application\Gallery;
 use Modules\Purchases\Application\Purchases;
+use Modules\Purchases\PublicApi\PricingRead;
 use Tests\Support\DeviceCertificateFixture;
 
 $step = 'bootstrap';
@@ -46,10 +47,10 @@ try {
         && $server->account === 'scz_test_app@localhost' && (int) $server->port === 3307
         && $server->ver === '8.4.13.1' && ($tls->Value ?? '') !== '');
     $step = 'empty isolated fixture';
-    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families', 'media_assets', 'cat_product_media', 'pur_suppliers', 'pur_drafts', 'pur_draft_lines', 'pur_events', 'pur_groups', 'pur_receipt_reviews', 'pur_group_expenses', 'pur_receivings', 'pur_receiving_lines', 'pur_cost_versions', 'pur_cost_lines', 'pur_cost_reviews', 'pur_price_proposals'] as $table) {
+    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families', 'media_assets', 'cat_product_media', 'pur_suppliers', 'pur_drafts', 'pur_draft_lines', 'pur_events', 'pur_groups', 'pur_receipt_reviews', 'pur_group_expenses', 'pur_receivings', 'pur_receiving_lines', 'pur_cost_versions', 'pur_cost_lines', 'pur_cost_reviews', 'pur_price_proposals', 'pur_price_publications'] as $table) {
         $fail(! $db->table($table)->exists());
     }
-    $fail($db->table('iam_roles')->count() === 6 && $db->table('iam_permissions')->count() === 13);
+    $fail($db->table('iam_roles')->count() === 6 && $db->table('iam_permissions')->count() === 14);
     $db->beginTransaction();
     try {
         $step = 'atomic initial Director setup';
@@ -240,7 +241,7 @@ try {
         $db->rollBack();
     }
     $step = 'fixture rollback';
-    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families', 'media_assets', 'cat_product_media', 'pur_suppliers', 'pur_drafts', 'pur_draft_lines', 'pur_events', 'pur_groups', 'pur_receipt_reviews', 'pur_group_expenses', 'pur_receivings', 'pur_receiving_lines', 'pur_cost_versions', 'pur_cost_lines', 'pur_cost_reviews', 'pur_price_proposals'] as $table) {
+    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families', 'media_assets', 'cat_product_media', 'pur_suppliers', 'pur_drafts', 'pur_draft_lines', 'pur_events', 'pur_groups', 'pur_receipt_reviews', 'pur_group_expenses', 'pur_receivings', 'pur_receiving_lines', 'pur_cost_versions', 'pur_cost_lines', 'pur_cost_reviews', 'pur_price_proposals', 'pur_price_publications'] as $table) {
         $fail(! $db->table($table)->exists());
     }
     $fail($db->table('iam_initialization')->where('id', 1)->whereNull('completed_at')->exists());
@@ -270,7 +271,7 @@ try {
         $fail($auth->login($credential->sha256, 'fixture@example.invalid', $password, $next, $now + 31) === null);
         $token = $auth->login($credential->sha256, 'FIXTURE.DIRECTOR', $password, $next, $now + 31);
         $fail(is_string($token) && $auth->current($token, $credential->sha256, $now + 31) !== null);
-        $fail($db->table('iam_role_permissions')->count() === 13);
+        $fail($db->table('iam_role_permissions')->count() === 14);
         $fail($db->table('iam_security_events')->where('action', 'initial_director.activated')->count() === 1);
         echo "PASS: one-time Director bootstrap, optional email, username login, enrollment OTP replay denial and restricted grants\n";
         $step = 'staff administration and personal security';
@@ -800,6 +801,7 @@ try {
         $fail($review !== null && $review->direction === 'increase' && $review->reviewed_at === null && $db->table('pur_cost_reviews')->count() === 1);
         $account = $purchases->pricingAccount($token, $fp, $at);
         $fail(is_array($account) && $account['reviewCount'] === 1);
+        $fail($app->make(PricingRead::class)->pendingReviews($mainBranch) === 1 && $app->make(PricingRead::class)->pendingReviews($newBranch) === 0);
         $fail($purchases->acknowledgeCost('', $fp, $at, $review->public_id, ['reason' => 'Fixture']) === null);
         $fail($purchases->acknowledgeCost($token, $fp, $at, $review->public_id, ['reason' => 'Fixture']) === '');
         $fail($purchases->acknowledgeCost($token, $fp, $at, $review->public_id, ['reason' => 'Repeat']) !== '');
@@ -828,11 +830,58 @@ try {
         $fail($gallery->rename($token, $fp, $at + 31, $mediaA, 'Renamed panel', 'Denied') === null);
         echo "PASS: catalogue automatic codes, SKU, same-session writes without TOTP consumption, atomic grid rollback, unit defaults, versioned edit, audit, certificate and explicit deny checks\n";
 
+        $step = 'central price publication and pricing delegation';
+        $at += 360;
+        $projection = $app->make(PricingRead::class);
+        $currentCost = $db->table('pur_cost_lines')->orderByDesc('id')->first();
+        $fail($currentCost !== null);
+        $productId = (int) $currentCost->product_id;
+        $fail($projection->central($productId, $at) === null);
+        $fail($projection->pendingReviews($mainBranch) === 0);
+        $publication = ['version' => '1', 'reason' => 'Fixture Director approval', 'confirm' => 'yes', 'code' => $newOtp($at)];
+        $fail($purchases->publishPrices('', $fp, $at, $savedCost->public_id, $publication) === null);
+        $fail($purchases->publishPrices($token, $fp, $at, $savedCost->public_id, $publication) !== ''); // reopened old cost
+        $fail($purchases->proposePrices($token, $fp, $at, $currentCost->public_id, array_replace($proposal, ['version' => '1'])) === '');
+        $publication['version'] = '2';
+        $fail($purchases->publishPrices($token, $fp, $at, $currentCost->public_id, array_replace($publication, ['code' => ''])) !== '');
+        $fail($db->table('pur_price_publications')->count() === 0);
+        $fail($purchases->publishPrices($token, $fp, $at, $currentCost->public_id, $publication) === '');
+        $fail($purchases->publishPrices($token, $fp, $at, $currentCost->public_id, $publication) !== '');
+        $fail($db->table('pur_price_publications')->count() === 1);
+        $fail($projection->central($productId, $at - 1) === null && $projection->central($productId, $at)['retail'] === '1500.00');
+        $firstPublished = $at;
+        $fail(! $access->change($token, $fp, $staffId, 'pricing', 'allow', $newOtp($at + 31), $at + 31)); // cashier not eligible
+        $fail($access->change($token, $fp, $staffId, 'role', 'manager', $newOtp($at + 31), $at + 31));
+        $managerToken = $auth->login($fp, 'fixture.renamed', $recoveredPassword, Totp::code($recoveredSecret, intdiv($at + 62, 30)), $at + 62);
+        $fail(is_string($managerToken));
+        $fail($purchases->pricingAccount($managerToken, $fp, $at + 62) === null);
+        $fail($access->change($token, $fp, $staffId, 'pricing', 'allow', $newOtp($at + 93), $at + 93));
+        $fail($auth->current($managerToken, $fp, $at + 93) === null);
+        $at += 360;
+        $managerToken = $auth->login($fp, 'fixture.renamed', $recoveredPassword, Totp::code($recoveredSecret, intdiv($at, 30)), $at);
+        $fail(is_string($managerToken));
+        $managerAccount = $purchases->pricingAccount($managerToken, $fp, $at);
+        $fail(is_array($managerAccount) && $managerAccount['canWrite'] && ! $managerAccount['canApprove']);
+        $fail($purchases->listing($managerToken, $fp, $at) === null);
+        $managerActor = $auth->current($managerToken, $fp, $at);
+        $fail($managerActor !== null && in_array('pricing', array_column($navigation->build($managerActor, $fp, $at)['links'], 'id'), true));
+        $fail($purchases->proposePrices($managerToken, $fp, $at, $currentCost->public_id, array_replace($proposal, ['version' => '2', 'retail' => '1600'])) === '');
+        $fail($purchases->publishPrices($managerToken, $fp, $at, $currentCost->public_id, array_replace($publication, ['version' => '3'])) === null);
+        $fail($projection->central($productId, $at)['retail'] === '1500.00');
+        $fail($purchases->publishPrices($token, $fp, $at + 31, $currentCost->public_id, array_replace($publication, ['version' => '2', 'code' => $newOtp($at + 31)])) !== '');
+        $fail($purchases->publishPrices($token, $fp, $at + 31, $currentCost->public_id, array_replace($publication, ['version' => '3', 'code' => $newOtp($at + 31)])) === '');
+        $fail($projection->central($productId, $firstPublished)['retail'] === '1500.00' && $projection->central($productId, $at + 31)['retail'] === '1600.00');
+        $fail($db->table('pur_price_publications')->count() === 2);
+        $fail($access->change($token, $fp, $staffId, 'pricing', 'deny', $newOtp($at + 62), $at + 62));
+        $fail($auth->current($managerToken, $fp, $at + 62) === null);
+        $fail($db->table('iam_employee_permissions')->where('employee_id', $staffId)->where('branch_id', $mainBranch)->where('permission_code', 'pricing.propose')->value('effect') === 'deny');
+        echo "PASS: central version publication, fresh MFA, stale proposal denial, Manager delegation and revocation, historical prices\n";
+
     } finally {
         $db->rollBack();
     }
     $step = 'activation fixture rollback';
-    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families', 'media_assets', 'cat_product_media', 'pur_suppliers', 'pur_drafts', 'pur_draft_lines', 'pur_events', 'pur_groups', 'pur_receipt_reviews', 'pur_group_expenses', 'pur_receivings', 'pur_receiving_lines', 'pur_cost_versions', 'pur_cost_lines', 'pur_cost_reviews', 'pur_price_proposals'] as $table) {
+    foreach (['org_branches', 'org_warehouses', 'iam_employees', 'iam_devices', 'iam_device_certificates', 'iam_staff_sessions', 'iam_role_permissions', 'iam_employee_permissions', 'iam_security_events', 'iam_totp_credentials', 'iam_auth_limits', 'iam_device_invites', 'iam_staff_activation_invites', 'org_terminals', 'iam_device_terminals', 'iam_director_recovery_tokens', 'cat_categories', 'cat_brands', 'cat_units', 'cat_products', 'cat_events', 'cat_families', 'media_assets', 'cat_product_media', 'pur_suppliers', 'pur_drafts', 'pur_draft_lines', 'pur_events', 'pur_groups', 'pur_receipt_reviews', 'pur_group_expenses', 'pur_receivings', 'pur_receiving_lines', 'pur_cost_versions', 'pur_cost_lines', 'pur_cost_reviews', 'pur_price_proposals', 'pur_price_publications'] as $table) {
         $fail(! $db->table($table)->exists());
     }
     $fail($db->table('iam_initialization')->where('id', 1)->whereNull('completed_at')->exists());

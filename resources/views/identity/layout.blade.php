@@ -15,10 +15,10 @@
 </head>
 <body data-entry="management" class="min-h-screen font-sans">
 @if (is_array($shell))
-    <div id="scz-workspace" data-name="{{ $shell['name'] }}" data-role="{{ $shell['role'] }}" data-branch="{{ $shell['branch'] }}" data-current-path="{{ request()->getPathInfo() }}">
+    <div id="scz-workspace" data-name="{{ $shell['name'] }}" data-role="{{ $shell['role'] }}" data-branch="{{ $shell['branch'] }}" data-current-path="{{ request()->getPathInfo() }}" data-pricing-notices="{{ $pricingNoticeCount ?? 0 }}">
         <nav aria-label="Management pages" class="scz-fallback-nav mx-auto max-w-3xl p-4">
             @foreach ($shell['links'] as $link)
-                <a class="underline" data-page="{{ $link['id'] }}" data-group="{{ $link['group'] }}" href="{{ $link['href'] }}">{{ $link['label'] }}</a>
+                <a class="underline" data-page="{{ $link['id'] }}" data-group="{{ $link['group'] }}" href="{{ $link['href'] }}">{{ $link['label'] }}</a>@if ($link['id'] === 'pricing' && ($pricingNoticeCount ?? 0) > 0) <span>({{ $pricingNoticeCount }} pending reviews)</span>@endif
             @endforeach
             <form method="post" action="/management/logout">@csrf<button class="rounded border px-4 py-2" type="submit">Sign out</button></form>
         </nav>

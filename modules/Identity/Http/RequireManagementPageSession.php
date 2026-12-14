@@ -40,7 +40,7 @@ final readonly class RequireManagementPageSession
         $actor = $fp !== null && is_string($token) ? $this->auth->current($token, $fp, $now) : null;
         $presentation = $actor !== null ? $this->navigation->build($actor, $fp, $now) : null;
         if ($presentation !== null) {
-            $request->attributes->set('scz.shell', ['name' => $actor->name, 'role' => $actor->role_code, 'branch' => $presentation['branch'], 'links' => $presentation['links']]);
+            $request->attributes->set('scz.shell', ['name' => $actor->name, 'role' => $actor->role_code, 'branch' => $presentation['branch'], 'branch_id' => $presentation['branch_id'], 'links' => $presentation['links']]);
         }
         $response = $next($request);
         if ($presentation !== null && $response->getStatusCode() === 200 && str_starts_with((string) $response->headers->get('Content-Type'), 'text/html')) {

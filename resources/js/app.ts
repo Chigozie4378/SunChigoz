@@ -25,6 +25,7 @@ export function mountManagementWorkspace(workspace: HTMLElement) {
     csrf,
     currentPath,
     hasPageContent: pageContent !== null,
+    pricingNotices: Number(workspace.dataset.pricingNotices ?? 0),
   });
   let filterApp: ReturnType<typeof createApp> | undefined;
   try {

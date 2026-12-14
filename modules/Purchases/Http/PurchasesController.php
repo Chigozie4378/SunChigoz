@@ -95,13 +95,18 @@ final readonly class PurchasesController
         return $this->pricingResult($this->purchases->proposePrices($this->token($request), $this->fingerprint($request), time(), $id, $request->only(['bulk', 'wholesale', 'retail', 'version', 'reason', 'confirm'])));
     }
 
-    private function pricingResult(?string $message): RedirectResponse
+    public function publishPrices(Request $request, string $id): RedirectResponse
+    {
+        return $this->pricingResult($this->purchases->publishPrices($this->token($request), $this->fingerprint($request), time(), $id, $request->only(['version', 'reason', 'confirm', 'code'])), 'Central price version published. Sales integration remains disabled.');
+    }
+
+    private function pricingResult(?string $message, string $success = 'Saved for internal review. No selling price published.'): RedirectResponse
     {
         if ($message === null) {
             abort(403);
         }
 
-        return redirect('/management/purchases/pricing')->with('purchase_message', $message === '' ? 'Saved for internal review. No selling price published.' : $message)->header('Cache-Control', 'no-store, private');
+        return redirect('/management/purchases/pricing')->with('purchase_message', $message === '' ? $success : $message)->header('Cache-Control', 'no-store, private');
     }
 
     public function search(Request $request): JsonResponse

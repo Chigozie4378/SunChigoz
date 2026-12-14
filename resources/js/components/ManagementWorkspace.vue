@@ -19,7 +19,15 @@ const props = defineProps<{
   csrf: string;
   currentPath?: string;
   hasPageContent?: boolean;
+  pricingNotices?: number;
 }>();
+const noticeCount = computed(() => {
+  const count = props.pricingNotices ?? 0;
+  return props.pages.some((page) => page.id === 'pricing') && Number.isSafeInteger(count) && count > 0
+    ? count
+    : 0;
+});
+const noticeLabel = computed(() => (noticeCount.value > 99 ? '99+' : String(noticeCount.value)));
 const activePage = computed(() => props.pages.find((page) => page.href === props.currentPath));
 const administration = computed(() => props.hasPageContent === true);
 const activeId = computed(() => (administration.value ? activePage.value?.id : 'overview'));
@@ -106,7 +114,13 @@ function cycleSidebar() {
               :aria-label="page.label"
               class="scz-nav-link"
               @click="mobileOpen = false"
-              ><WorkspaceIcon :name="page.id" /><span class="scz-nav-label">{{ page.label }}</span></a
+              ><WorkspaceIcon :name="page.id" /><span class="scz-nav-label">{{ page.label }}</span
+              ><span
+                v-if="page.id === 'pricing' && noticeCount"
+                class="scz-price-counter"
+                :aria-label="`${noticeCount} pending price reviews`"
+                >{{ noticeLabel }}</span
+              ></a
             >
           </section>
         </template>
@@ -162,6 +176,15 @@ function cycleSidebar() {
               <p v-if="!results.length" class="scz-search-caption">No matching pages.</p>
             </div>
           </div>
+          <a
+            v-if="noticeCount"
+            class="scz-icon-button scz-price-notice"
+            href="/management/purchases/pricing#cost-reviews"
+            :aria-label="`${noticeCount} pending purchase price reviews`"
+            :title="`${noticeCount} pending purchase price reviews`"
+          >
+            <WorkspaceIcon name="bell" /><span class="scz-price-counter">{{ noticeLabel }}</span>
+          </a>
           <label class="scz-theme"
             ><span class="scz-visually-hidden">Theme</span
             ><select v-model="theme">

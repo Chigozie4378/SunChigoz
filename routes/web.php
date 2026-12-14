@@ -41,7 +41,7 @@ Route::domain(config('sunchigoz.inventory_host'))->group(function (): void {
         Route::post('/account/prepare-mfa', [StaffController::class, 'prepareMfa']);
         Route::post('/account/{action}', [StaffController::class, 'accountChange'])->where('action', 'password|mfa');
         Route::get('/access', [AccessController::class, 'listing'])->middleware(RequireManagementPageSession::class);
-        Route::post('/access/{id}/{action}', [AccessController::class, 'change'])->where('id', '[0-9]+')->where('action', 'role|workspace');
+        Route::post('/access/{id}/{action}', [AccessController::class, 'change'])->where('id', '[0-9]+')->where('action', 'role|workspace|pricing');
         Route::post('/account/username', [AccessController::class, 'username']);
         Route::get('/sessions', [AccessController::class, 'sessions'])->middleware(RequireManagementPageSession::class);
         Route::post('/sessions/revoke', [AccessController::class, 'revokeSession']);
@@ -61,6 +61,7 @@ Route::domain(config('sunchigoz.inventory_host'))->group(function (): void {
         Route::post('/purchases/groups/{id}/cost-version', [PurchasesController::class, 'saveCostVersion'])->where('id', '[a-f0-9]{32}');
         Route::post('/purchases/pricing/reviews/{id}', [PurchasesController::class, 'acknowledgeCost'])->where('id', '[a-f0-9]{32}');
         Route::post('/purchases/pricing/proposals/{id}', [PurchasesController::class, 'proposePrices'])->where('id', '[a-f0-9]{32}');
+        Route::post('/purchases/pricing/publications/{id}', [PurchasesController::class, 'publishPrices'])->where('id', '[a-f0-9]{32}');
         Route::get('/purchases/products', [PurchasesController::class, 'search']);
         Route::post('/purchases/products', [PurchasesController::class, 'createProduct']);
         Route::post('/purchases/suppliers', [PurchasesController::class, 'supplier']);

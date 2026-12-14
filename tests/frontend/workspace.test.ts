@@ -19,6 +19,33 @@ describe('management workspace', () => {
     expect(searchPages(pages, 'Employees')).toEqual([]);
   });
 
+  it('retains pricing navigation and shows only authorized pricing notices', () => {
+    const host = document.createElement('div');
+    host.innerHTML =
+      '<a data-page="pricing" data-group="Business" href="/management/purchases/pricing">Purchase account &amp; pricing</a>';
+    const pricing = readPages(host);
+    expect(pricing.map((page) => page.id)).toEqual(['pricing']);
+    for (const authorized of [true, false]) {
+      const app = createApp(ManagementWorkspace, {
+        name: 'PricingFixture',
+        role: 'manager',
+        branch: 'Fixture',
+        pages: authorized ? pricing : pages,
+        csrf: 'fixture',
+        pricingNotices: 4,
+      });
+      app.mount(host);
+      try {
+        expect(host.querySelector('.scz-price-notice')?.getAttribute('href') ?? null).toBe(
+          authorized ? '/management/purchases/pricing#cost-reviews' : null,
+        );
+        expect(host.querySelectorAll('.scz-price-counter').length).toBe(authorized ? 2 : 0);
+      } finally {
+        app.unmount();
+      }
+    }
+  });
+
   it('supports six themes and all three desktop sidebar states, without storing credentials', async () => {
     localStorage.clear();
     const host = document.createElement('div');

@@ -16,6 +16,7 @@ const destinations: Record<string, string> = {
   catalogue: '/management/catalogue',
   gallery: '/management/gallery',
   purchases: '/management/purchases',
+  pricing: '/management/purchases/pricing',
   staff: '/management/staff',
   access: '/management/access',
   branches: '/management/branches',

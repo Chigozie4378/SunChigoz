@@ -28,6 +28,8 @@ defineProps<{ name: string }>();
     />
     <path v-else-if="name === 'catalogue'" d="m12 3 9 5v8l-9 5-9-5V8zm0 9 9-4m-9 4L3 8m9 4v9" />
     <path v-else-if="name === 'purchases'" d="M4 3h16v18l-4-2-4 2-4-2-4 2zM8 8h8m-8 4h8m-8 4h4" />
+    <path v-else-if="name === 'pricing'" d="M4 19V5m0 14h16M8 15l4-5 3 3 5-7" />
+    <path v-else-if="name === 'bell'" d="M5 18h14l-2-3V9a5 5 0 0 0-10 0v6zM10 21h4" />
     <path v-else-if="name === 'gallery'" d="M3 4h18v16H3zm0 13 6-6 4 4 3-3 5 5M16 8h.01" />
     <path v-else-if="name === 'devices'" d="M3 4h18v13H3zm9 13v4m-4 0h8" />
     <path v-else-if="name === 'sessions'" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 5v5l4 2" />
