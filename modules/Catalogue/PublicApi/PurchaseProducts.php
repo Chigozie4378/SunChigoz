@@ -22,7 +22,7 @@ interface PurchaseProducts
     public function creationOptions(string $token, string $fp, int $now): ?array;
 
     /** @param array<string, mixed> $data
-     * @return array{message: string, sku: ?string}|null
+     * @return array{message: string, sku: ?string, name?: string, model?: string, brand?: string}|null
      */
     public function create(string $token, string $fp, int $now, array $data): ?array;
 }

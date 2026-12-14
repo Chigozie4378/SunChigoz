@@ -115,6 +115,13 @@ final class PurchaseInputTest extends TestCase
         PurchaseInput::rows([['identifier' => 'SKU', 'quantity' => '1', 'cost' => '2']], '[{"model":"different","brand":"","by_name":false}]');
     }
 
+    public function test_selected_name_preserves_internal_sku(): void
+    {
+        $rows = [['identifier' => 'Panel name', 'quantity' => '2', 'cost' => '5']];
+        $hints = '[{"model":"550W","brand":"Fixture","by_name":false,"selected_sku":"SKU-1"}]';
+        self::assertSame([['identifier' => 'SKU-1', 'quantity' => '2.000000', 'cost' => '5.000000', 'selected_name' => 'Panel name']], PurchaseInput::rows($rows, $hints));
+    }
+
     public function test_oversized_grid_is_rejected(): void
     {
         $this->expectException(InvalidArgumentException::class);

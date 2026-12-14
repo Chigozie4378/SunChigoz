@@ -87,3 +87,6 @@ Operator reported all Batch 3A local gates passed and pushed commit 18385ea. New
 
 ## SCZ-07C.1 candidate (2026-12-13)
 Exact baseline ac9c983; folder-based consignments, name/model/manufacturer matching and specification-aware product creation, four-arrow grid navigation, physical invoice review and shared expense records. No stock, payment, price or accounting posting. 07C.2 receiving/finalization/reopening and 08/09/20 owner workflows remain open; full local/CI/browser acceptance required. See architecture/SCZ-07C1_PURCHASE_REVIEW.md.
+
+## SCZ-07C.2 candidate (2026-12-14)
+Exact committed baseline 8771eea. Visible product names with internally selected SKU, immutable physical receiving counts, discrepancy explanations and versioned folder finalization/reopening without posting. Full regression, browser and hosted CI acceptance outstanding. No stock, accounting or pricing changes.

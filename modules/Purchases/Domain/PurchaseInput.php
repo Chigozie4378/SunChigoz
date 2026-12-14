@@ -182,7 +182,7 @@ final class PurchaseInput
         }
     }
 
-    /** @return list<array{model: string, brand: string, by_name: bool}> */
+    /** @return list<array{model: string, brand: string, by_name: bool, selected_sku?: string}> */
     public static function identityHints(mixed $raw, int $count): array
     {
         if ($raw === null || $raw === '') {
@@ -204,13 +204,21 @@ final class PurchaseInput
             if (! is_array($hint) || ! is_bool($hint['by_name'] ?? null)) {
                 throw new InvalidArgumentException('Invalid product identity fields.');
             }
-            $result[] = ['model' => self::text($hint['model'] ?? null, 120, true), 'brand' => self::text($hint['brand'] ?? null, 120, true), 'by_name' => $hint['by_name']];
+            $value = ['model' => self::text($hint['model'] ?? null, 120, true), 'brand' => self::text($hint['brand'] ?? null, 120, true), 'by_name' => $hint['by_name']];
+            $sku = self::text($hint['selected_sku'] ?? null, 80, true);
+            if ($sku !== '') {
+                if ($hint['by_name']) {
+                    throw new InvalidArgumentException('Choose either a selected product or name matching.');
+                }
+                $value['selected_sku'] = $sku;
+            }
+            $result[] = $value;
         }
 
         return $result;
     }
 
-    /** @return list<array{identifier: string, quantity: string, cost: string, model?: string, brand?: string, by_name?: bool}> */
+    /** @return list<array{identifier: string, quantity: string, cost: string, model?: string, brand?: string, by_name?: bool, selected_name?: string}> */
     public static function rows(mixed $rows, mixed $identityHints = null): array
     {
         if (! is_array($rows) || ! array_is_list($rows) || count($rows) > self::MAX_ROWS) {
@@ -233,7 +241,10 @@ final class PurchaseInput
                 throw new InvalidArgumentException('Select an existing product for every filled row.');
             }
             $line = ['identifier' => $identifier, 'quantity' => self::decimal($quantity), 'cost' => self::decimal($cost, false)];
-            if ($hint['by_name']) {
+            if (($hint['selected_sku'] ?? '') !== '') {
+                $line['identifier'] = $hint['selected_sku'];
+                $line['selected_name'] = $identifier;
+            } elseif ($hint['by_name']) {
                 $line += $hint;
             } elseif ($hint['model'] !== '' || $hint['brand'] !== '') {
                 throw new InvalidArgumentException('Choose name matching or clear model/manufacturer for an explicit SKU.');

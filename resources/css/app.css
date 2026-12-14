@@ -406,3 +406,11 @@ body { background: var(--scz-bg); color: var(--scz-text); }
 .scz-row-actions button[hidden] { display: none; }
 .scz-purchase-specs { border: 1px solid var(--ws-line); padding: .8rem; border-radius: .65rem; margin-block: .75rem; }
 .scz-purchase-specs fieldset[hidden] { display: none; }
+
+.scz-purchase-receiving {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid currentColor;
+  border-radius: 0.75rem;
+}
+.scz-purchase-receiving input[inputmode="decimal"] { min-width: 7rem; }

@@ -53,7 +53,7 @@ final readonly class PurchasesController
             $selected = $data['selected'];
             $supplier = $data['suppliers']->firstWhere('id', $selected->supplier_id);
             $group = $data['groups']->firstWhere('id', $selected->group_id);
-            $stored = ['supplier' => $supplier?->public_id, 'reference' => $selected->reference, 'group' => $group?->public_id, 'invoice_date' => $selected->invoice_date, 'discount_amount' => (string) $selected->discount_amount, 'tax_amount' => (string) $selected->tax_amount, 'version' => (string) $selected->version, 'rows' => $data['lines']->map(static fn ($line): array => ['identifier' => (string) $line->sku, 'quantity' => (string) $line->billed_qty, 'cost' => (string) $line->unit_cost])->all()];
+            $stored = ['supplier' => $supplier?->public_id, 'reference' => $selected->reference, 'group' => $group?->public_id, 'invoice_date' => $selected->invoice_date, 'discount_amount' => (string) $selected->discount_amount, 'tax_amount' => (string) $selected->tax_amount, 'version' => (string) $selected->version, 'rows' => $data['lines']->map(static fn ($line): array => ['identifier' => (string) $line->product_name, 'selected_sku' => (string) $line->sku, 'quantity' => (string) $line->billed_qty, 'cost' => (string) $line->unit_cost])->all()];
         }
         $entry = $this->entryInput($stored);
         if (! is_array($stored)) {
@@ -112,6 +112,16 @@ final readonly class PurchasesController
         return $this->result($this->purchases->reviewReceipt($this->token($request), $this->fingerprint($request), time(), $id, $request->only(['version', 'physical_total', 'supplier_error', 'reason', 'confirm'])), '?draft='.$id.'#purchase-history');
     }
 
+    public function receive(Request $request, string $id): RedirectResponse
+    {
+        return $this->result($this->purchases->receive($this->token($request), $this->fingerprint($request), time(), $id, $request->only(['version', 'warehouse', 'lines', 'reason', 'confirm'])), '?draft='.$id.'#purchase-receiving');
+    }
+
+    public function transitionGroup(Request $request, string $id, string $action): RedirectResponse
+    {
+        return $this->result($this->purchases->transitionGroup($this->token($request), $this->fingerprint($request), time(), $id, $action, $request->only(['version', 'reason', 'confirm'])), '?group_filter='.$id.'#purchase-expenses');
+    }
+
     public function cancel(Request $request, string $id): RedirectResponse
     {
         return $this->result($this->purchases->cancel($this->token($request), $this->fingerprint($request), time(), $id, $request->only(['version', 'reason'])), '?draft='.$id.'#purchase-history');
@@ -131,7 +141,7 @@ final readonly class PurchasesController
 
     /** Preserve bounded display-only form values after a rejected save; never flash tokens or arbitrary input.
      *
-     * @return array{supplier: string, reference: string, group: string, invoice_date: string, discount_amount: string, tax_amount: string, version: string, rows: list<array{identifier: string, quantity: string, cost: string, model: string, brand: string, by_name: bool}>}
+     * @return array{supplier: string, reference: string, group: string, invoice_date: string, discount_amount: string, tax_amount: string, version: string, rows: list<array{identifier: string, quantity: string, cost: string, model: string, brand: string, by_name: bool, selected_sku?: string}>}
      */
     private function entryInput(mixed $input): array
     {
@@ -146,7 +156,7 @@ final readonly class PurchasesController
             }
             foreach (array_slice($input['rows'], 0, PurchaseInput::MAX_ROWS) as $index => $row) {
                 if (is_array($row)) {
-                    $rows[] = ['identifier' => $safe($row['identifier'] ?? null, 160), 'quantity' => $safe($row['quantity'] ?? null, 20), 'cost' => $safe($row['cost'] ?? null, 20)] + ($hints[$index] ?? ['model' => '', 'brand' => '', 'by_name' => $safe($row['identifier'] ?? null, 160) === '']);
+                    $rows[] = ['identifier' => $safe($row['identifier'] ?? null, 160), 'quantity' => $safe($row['quantity'] ?? null, 20), 'cost' => $safe($row['cost'] ?? null, 20)] + ($hints[$index] ?? ['model' => $safe($row['model'] ?? null, 120), 'brand' => $safe($row['brand'] ?? null, 120), 'by_name' => is_bool($row['by_name'] ?? null) ? $row['by_name'] : $safe($row['identifier'] ?? null, 160) === '', 'selected_sku' => $safe($row['selected_sku'] ?? null, 80)]);
                 }
             }
         }

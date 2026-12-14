@@ -10,6 +10,7 @@ use Modules\Catalogue\PublicApi\PurchaseProducts;
 use Modules\Identity\PublicApi\PurchaseAccess;
 use Modules\Organization\PublicApi\Branches;
 use Modules\Purchases\Domain\PurchaseInput;
+use Modules\Purchases\Domain\ReceivingInput;
 use stdClass;
 
 final readonly class Purchases
@@ -50,7 +51,11 @@ final readonly class Purchases
                 $expenseTotal = null;
             }
 
+            $receiving = $selected === null ? null : DB::table('pur_receivings')->where('draft_id', $selected->id)->first();
+
             return [
+                'receiving' => $receiving,
+                'receivingLines' => $receiving === null ? collect() : DB::table('pur_receiving_lines')->where('receiving_id', $receiving->id)->get()->keyBy('draft_line_id'),
                 'activeGroup' => $activeGroup,
                 'expenses' => $expenses,
                 'expenseTotal' => $expenseTotal,
@@ -122,7 +127,7 @@ final readonly class Purchases
     }
 
     /** @param array<string, mixed> $data
-     * @return array{message: string, sku: ?string}|null
+     * @return array{message: string, sku: ?string, name?: string, model?: string, brand?: string}|null
      */
     public function createProduct(string $token, string $fp, int $now, array $data): ?array
     {
@@ -170,8 +175,8 @@ final readonly class Purchases
                 return null;
             }
             $group = DB::table('pur_groups')->where('branch_id', $actor->branch_id)->where('public_id', $groupPublicId)->lockForUpdate()->first();
-            if ($group === null) {
-                return 'Purchase folder is unavailable in this branch.';
+            if ($group === null || $group->status === 'finalized') {
+                return 'Purchase folder is unavailable or finalized.';
             }
             try {
                 $kind = PurchaseInput::text($data['kind'] ?? null, 20);
@@ -211,6 +216,12 @@ final readonly class Purchases
             if ($draft === null || $draft->status !== 'draft' || (string) $draft->version !== ($data['version'] ?? null)) {
                 return 'Receipt changed or is already locked. Reload and review.';
             }
+            if ($draft->group_id !== null) {
+                $folder = DB::table('pur_groups')->where('branch_id', $actor->branch_id)->where('id', $draft->group_id)->lockForUpdate()->first();
+                if ($folder === null || $folder->status === 'finalized') {
+                    return 'Purchase folder is locked or unavailable.';
+                }
+            }
             try {
                 $physical = PurchaseInput::money(PurchaseInput::text($data['physical_total'] ?? null, 20));
                 $amounts = DB::table('pur_draft_lines')->where('draft_id', $draft->id)->pluck('billed_amount')->map(static fn ($value): string => (string) $value)->all();
@@ -247,6 +258,12 @@ final readonly class Purchases
             $draft = DB::table('pur_drafts')->where('branch_id', $actor->branch_id)->where('public_id', $publicId)->lockForUpdate()->first();
             if ($draft === null || $draft->status !== 'draft' || (string) $draft->version !== ($data['version'] ?? null)) {
                 return 'Draft changed or cannot be cancelled. Reload and review.';
+            }
+            if ($draft->group_id !== null) {
+                $folder = DB::table('pur_groups')->where('branch_id', $actor->branch_id)->where('id', $draft->group_id)->lockForUpdate()->first();
+                if ($folder === null || $folder->status === 'finalized') {
+                    return 'Purchase folder is locked or unavailable.';
+                }
             }
             try {
                 $reason = PurchaseInput::text($data['reason'] ?? null, 240);
@@ -301,8 +318,14 @@ final readonly class Purchases
                     return ($prior->request_digest === $digest || ($legacy && $prior->request_digest === $legacyDigest)) ? '' : 'This draft request was already used with different data. Reload the purchase page.';
                 }
                 $group = $groupKey === '' ? null : DB::table('pur_groups')->where('branch_id', $actor->branch_id)->where('public_id', $groupKey)->lockForUpdate()->first();
-                if ($groupKey !== '' && $group === null) {
-                    throw new InvalidArgumentException('Select a group in the current branch.');
+                if ($groupKey !== '' && ($group === null || $group->status === 'finalized')) {
+                    throw new InvalidArgumentException('Select an open or reopened group in the current branch.');
+                }
+                if ($old !== null && $old->group_id !== null) {
+                    $previousGroup = DB::table('pur_groups')->where('id', $old->group_id)->lockForUpdate()->first();
+                    if ($previousGroup === null || $previousGroup->status === 'finalized') {
+                        throw new InvalidArgumentException('The original purchase folder is locked.');
+                    }
                 }
                 $supplier = DB::table('pur_suppliers')->where('public_id', $supplierId)->lockForUpdate()->first();
                 if ($supplier === null) {
@@ -323,6 +346,9 @@ final readonly class Purchases
                         : $this->products->resolve($row['identifier']);
                     if ($product === null) {
                         throw new InvalidArgumentException('Unknown, ambiguous or inactive product. Choose an exact SKU, enter an exact name/model/manufacturer, or use More details to create it.');
+                    }
+                    if (isset($row['selected_name']) && $row['selected_name'] !== (string) $product->name) {
+                        throw new InvalidArgumentException('The selected product name has changed. Search and select it again.');
                     }
                     if (isset($seen[$product->id])) {
                         throw new InvalidArgumentException('Combine duplicate product lines in this draft grid.');
@@ -350,6 +376,116 @@ final readonly class Purchases
                 DB::table('pur_draft_lines')->insert($line + ['draft_id' => $id, 'line_no' => $index + 1]);
             }
             $this->audit($actor, 'purchase_draft', $id, $old === null ? 'create' : 'edit', $before, ['header' => $values + ['version' => $old === null ? 1 : (int) $old->version + 1], 'lines' => $lines], $now);
+
+            return '';
+        }, 3);
+    }
+
+    /** @param array<string, mixed> $data */
+    public function receive(string $token, string $fp, int $now, string $publicId, array $data): ?string
+    {
+        return DB::transaction(function () use ($token, $fp, $now, $publicId, $data): ?string {
+            $actor = $this->access->authorize($token, $fp, $now, true);
+            if ($actor === null) {
+                return null;
+            }
+            $draft = DB::table('pur_drafts')->where('branch_id', $actor->branch_id)->where('public_id', $publicId)->lockForUpdate()->first();
+            if ($draft === null || ! in_array($draft->status, ['verified', 'supplier_error'], true) || (string) $draft->version !== ($data['version'] ?? null)) {
+                return 'Verify the physical invoice first, or reload a changed receipt.';
+            }
+            if (DB::table('pur_receivings')->where('draft_id', $draft->id)->exists()) {
+                return 'Physical receiving is already recorded. No duplicate was created.';
+            }
+            $group = $draft->group_id === null ? null : DB::table('pur_groups')->where('branch_id', $actor->branch_id)->where('id', $draft->group_id)->lockForUpdate()->first();
+            if ($draft->group_id !== null && ($group === null || $group->status === 'finalized')) {
+                return 'The purchase folder is locked or unavailable.';
+            }
+            try {
+                if (($data['confirm'] ?? '') !== 'yes') {
+                    throw new InvalidArgumentException('Confirm that all quantities have been physically checked.');
+                }
+                $warehouse = $group === null ? PurchaseInput::text($data['warehouse'] ?? null, 20) : (string) $group->warehouse_id;
+                if (! in_array($warehouse, array_map(static fn ($row): string => (string) $row->id, $this->branches->warehouses((int) $actor->branch_id)), true)) {
+                    throw new InvalidArgumentException('Select a receiving warehouse in the current branch.');
+                }
+                $lines = DB::table('pur_draft_lines')->where('draft_id', $draft->id)->orderBy('line_no')->get();
+                $input = $data['lines'] ?? null;
+                if (! is_array($input) || $lines->isEmpty() || count($input) !== $lines->count()) {
+                    throw new InvalidArgumentException('Incomplete receiving form. No quantities saved.');
+                }
+                $values = [];
+                foreach ($lines as $line) {
+                    $row = $input[$line->id] ?? null;
+                    if (! is_array($row)) {
+                        throw new InvalidArgumentException('Missing receiving line. No quantities saved.');
+                    }
+                    $product = $this->products->resolve((string) $line->sku);
+                    if ($product === null || (int) $product->id !== (int) $line->product_id) {
+                        throw new InvalidArgumentException('The original stock product is unavailable. Review its Catalogue identity before receiving.');
+                    }
+                    $values[] = ReceivingInput::line($row + ['reason' => $data['reason'] ?? null], (string) $line->billed_qty, (string) $line->purchase_factor, (bool) $product->divisible) + ['draft_line_id' => $line->id];
+                }
+            } catch (InvalidArgumentException $e) {
+                return $e->getMessage();
+            }
+            $header = ['draft_id' => $draft->id, 'warehouse_id' => $warehouse, 'received_by' => $actor->employee_id, 'received_at' => $now];
+            $id = DB::table('pur_receivings')->insertGetId($header);
+            foreach ($values as $line) {
+                DB::table('pur_receiving_lines')->insert($line + ['receiving_id' => $id]);
+            }
+            DB::table('pur_drafts')->where('id', $draft->id)->update(['version' => (int) $draft->version + 1]);
+            $this->audit($actor, 'purchase_receiving', $id, 'receive', null, ['header' => $header, 'lines' => $values], $now);
+
+            return '';
+        }, 3);
+    }
+
+    /** @param array<string, mixed> $data */
+    public function transitionGroup(string $token, string $fp, int $now, string $publicId, string $action, array $data): ?string
+    {
+        return DB::transaction(function () use ($token, $fp, $now, $publicId, $action, $data): ?string {
+            $actor = $this->access->authorize($token, $fp, $now, true);
+            if ($actor === null) {
+                return null;
+            }
+            $group = DB::table('pur_groups')->where('branch_id', $actor->branch_id)->where('public_id', $publicId)->lockForUpdate()->first();
+            if ($group === null || (string) $group->version !== ($data['version'] ?? null)) {
+                return 'Purchase folder changed. Reload and review.';
+            }
+            if (($data['confirm'] ?? '') !== 'yes') {
+                return 'Confirm the requested folder operation.';
+            }
+            try {
+                $reason = PurchaseInput::text($data['reason'] ?? null, 240, $action !== 'reopen');
+                if ($action === 'reopen' && $group->status === 'finalized') {
+                    $status = 'reopened';
+                    $snapshot = [];
+                } elseif ($action === 'finalize' && in_array($group->status, ['open', 'reopened'], true)) {
+                    $receipts = DB::table('pur_drafts')->where('group_id', $group->id)->where('status', '<>', 'cancelled')->orderBy('id')->lockForUpdate()->get();
+                    if ($receipts->isEmpty()) {
+                        throw new InvalidArgumentException('A folder needs at least one non-cancelled receipt.');
+                    }
+                    $snapshot = [];
+                    foreach ($receipts as $receipt) {
+                        $review = DB::table('pur_receipt_reviews')->where('draft_id', $receipt->id)->first();
+                        $received = DB::table('pur_receivings')->where('draft_id', $receipt->id)->first();
+                        if (! in_array($receipt->status, ['verified', 'supplier_error'], true) || $review === null || $received === null) {
+                            throw new InvalidArgumentException('Verify and receive every non-cancelled invoice before finalizing.');
+                        }
+                        $snapshot[] = ['draft_id' => $receipt->id, 'version' => $receipt->version, 'review_id' => $review->id, 'receiving_id' => $received->id];
+                    }
+                    $status = 'finalized';
+                } else {
+                    throw new InvalidArgumentException('This folder operation is not permitted.');
+                }
+                $expenses = DB::table('pur_group_expenses')->where('group_id', $group->id)->orderBy('id')->get();
+                $total = PurchaseInput::total($expenses->map(static fn ($expense): string => (string) $expense->amount)->all());
+            } catch (InvalidArgumentException $e) {
+                return $e->getMessage();
+            }
+            $values = ['status' => $status, 'version' => (int) $group->version + 1];
+            DB::table('pur_groups')->where('id', $group->id)->update($values);
+            $this->audit($actor, 'purchase_group', (int) $group->id, $action, (array) $group, $values + ['reason' => $reason, 'receipts' => $snapshot, 'expense_ids' => $expenses->pluck('id')->all(), 'expense_total' => $total, 'posting' => false], $now);
 
             return '';
         }, 3);

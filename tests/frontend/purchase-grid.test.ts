@@ -28,6 +28,13 @@ describe('purchase product lookup', () => {
       expect(form.querySelector('b')).toBeNull();
       expect(send.mock.calls[0]?.[0]).toBe('/management/purchases/products?q=panel');
       expect(send.mock.calls[0]?.[1]?.method).toBeUndefined();
+      input.value = 'PANEL-550';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(input.value).toBe('<b>Panel</b>');
+      expect(input.dataset.selectedSku).toBe('PANEL-550');
+      input.value = 'Different product';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(input.dataset.selectedSku).toBeUndefined();
     } finally {
       form.remove();
     }
@@ -120,10 +127,13 @@ describe('inline purchase product creation', () => {
     dialog.close = vi.fn();
     document.body.append(form, dialog);
     const send = vi.fn<typeof fetch>().mockResolvedValue(
-      new Response(JSON.stringify({ message: '', sku: 'SCZ-00000001' }), {
-        status: 201,
-        headers: { 'content-type': 'application/json' },
-      }),
+      new Response(
+        JSON.stringify({ message: '', sku: 'SCZ-00000001', name: 'Fixture', model: '', brand: '' }),
+        {
+          status: 201,
+          headers: { 'content-type': 'application/json' },
+        },
+      ),
     );
     try {
       mountPurchaseGrid(form, send);
@@ -134,7 +144,7 @@ describe('inline purchase product creation', () => {
       inline.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
       await vi.waitFor(() =>
         expect(form.querySelector<HTMLInputElement>('[data-scz-purchase-field="identifier"]')?.value).toBe(
-          'SCZ-00000001',
+          'Fixture',
         ),
       );
       expect(form.querySelector<HTMLInputElement>('[data-scz-purchase-field="quantity"]')?.value).toBe('2');

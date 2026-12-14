@@ -1,7 +1,7 @@
 <tr data-scz-purchase-row>
 <th scope="row">{{ $rowTemplate ? '' : $rowIndex + 1 }}</th>
-<td><input data-scz-purchase-field="identifier" @unless($rowTemplate) name="rows[{{ $rowIndex }}][identifier]" @endunless value="{{ $rowData['identifier'] ?? '' }}" aria-label="Product name or SKU" maxlength="160" autocomplete="off" data-scz-product-lookup list="purchase-products-{{ $rowIndex }}"><datalist id="purchase-products-{{ $rowIndex }}"></datalist>
-<label class="scz-match-mode"><input type="checkbox" data-scz-by-name disabled @checked($rowData['by_name'] ?? empty($rowData['identifier']))> Match by name</label></td>
+<td><input data-scz-purchase-field="identifier" data-selected-sku="{{ $rowData['selected_sku'] ?? '' }}" @unless($rowTemplate) name="rows[{{ $rowIndex }}][identifier]" @endunless value="{{ $rowData['identifier'] ?? '' }}" aria-label="Product name or SKU" maxlength="160" autocomplete="off" data-scz-product-lookup list="purchase-products-{{ $rowIndex }}"><datalist id="purchase-products-{{ $rowIndex }}"></datalist>
+<label class="scz-match-mode"><input type="checkbox" data-scz-by-name disabled @checked($rowData['by_name'] ?? empty($rowData['identifier']))> Match typed name/model/brand</label></td>
 <td><input data-scz-model disabled value="{{ $rowData['model'] ?? '' }}" aria-label="Model" maxlength="120" autocomplete="off" list="purchase-models-{{ $rowIndex }}"><datalist id="purchase-models-{{ $rowIndex }}" data-scz-model-list></datalist></td>
 <td><input data-scz-brand disabled value="{{ $rowData['brand'] ?? '' }}" aria-label="Manufacturer or brand" maxlength="120" autocomplete="off" list="purchase-brands-{{ $rowIndex }}"><datalist id="purchase-brands-{{ $rowIndex }}" data-scz-brand-list></datalist></td>
 <td><input data-scz-purchase-field="quantity" @unless($rowTemplate) name="rows[{{ $rowIndex }}][quantity]" @endunless value="{{ $rowData['quantity'] ?? '' }}" aria-label="Billed quantity" maxlength="20" inputmode="decimal"></td>

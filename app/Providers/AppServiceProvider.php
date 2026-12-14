@@ -124,6 +124,8 @@ class AppServiceProvider extends ServiceProvider
                     'database/migrations/2026_12_13_000032_extend_purchase_drafts.php',
                     'database/migrations/2026_12_13_000033_create_purchase_receipt_reviews.php',
                     'database/migrations/2026_12_13_000034_create_purchase_group_expenses.php',
+                    'database/migrations/2026_12_14_000035_extend_purchase_group_lifecycle.php',
+                    'database/migrations/2026_12_14_000036_create_purchase_receiving.php',
                 ],
                 permissions: [],
                 events: [],

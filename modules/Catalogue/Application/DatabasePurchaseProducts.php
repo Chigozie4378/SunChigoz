@@ -36,7 +36,18 @@ final readonly class DatabasePurchaseProducts implements PurchaseProducts
         $sku = null;
         $message = $this->catalogue->product($token, $fp, $now, array_replace($data, ['type' => 'stock']), null, $sku);
 
-        return $message === null ? null : ['message' => $message, 'sku' => $sku];
+        if ($message === null) {
+            return null;
+        }
+        $result = ['message' => $message, 'sku' => $sku];
+        if ($message === '' && $sku !== null) {
+            $product = DB::table('cat_products')->where('sku', $sku)->first();
+            if ($product !== null) {
+                $result += ['name' => (string) $product->name, 'model' => (string) $product->model, 'brand' => (string) DB::table('cat_brands')->where('id', $product->brand_id)->value('name')];
+            }
+        }
+
+        return $result;
     }
 
     public function resolve(string $identifier): ?stdClass

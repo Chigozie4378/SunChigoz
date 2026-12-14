@@ -64,6 +64,8 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
   const productClose = dialog?.querySelector<HTMLButtonElement>('[data-scz-close-product]');
   let productTarget: HTMLInputElement | undefined;
   let creating = false;
+  const save = form.querySelector<HTMLButtonElement>('[data-scz-save-purchase]');
+  if (save && identityHints) save.disabled = false;
   const addOne = form.querySelector<HTMLButtonElement>('[data-scz-add-row]');
   const addTen = form.querySelector<HTMLButtonElement>('[data-scz-add-ten]');
   const rows = (): HTMLTableRowElement[] =>
@@ -86,18 +88,29 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
         model: modelInput(row)?.value ?? '',
         brand: brandInput(row)?.value ?? '',
         by_name: nameMode(row)?.checked ?? false,
+        selected_sku: cells(row)[0]?.dataset.selectedSku ?? '',
       })),
     );
   }
 
-  function selectSku(row: HTMLTableRowElement): void {
+  function selectProduct(row: HTMLTableRowElement, match: ProductMatch): void {
+    const product = cells(row)[0];
+    if (!product) return;
+    const state = lookup.get(product);
+    if (state) {
+      state.generation++;
+      if (state.timer !== undefined) clearTimeout(state.timer);
+      state.controller?.abort();
+    }
+    product.value = match.name;
+    product.dataset.selectedSku = match.sku;
     const mode = nameMode(row);
     const model = modelInput(row);
     const brand = brandInput(row);
     if (mode) mode.checked = false;
-    if (model) model.value = '';
-    if (brand) brand.value = '';
-    updateHints();
+    if (model) model.value = match.model;
+    if (brand) brand.value = match.brand;
+    update();
   }
 
   function hintLists(row: HTMLTableRowElement, matches: ProductMatch[]): void {
@@ -325,11 +338,21 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
       const mode = nameMode(row);
       if (mode) mode.checked = true;
       const product = cells(row)[0];
-      if (product) hintLists(row, lookup.get(product)?.matches ?? []);
+      if (product) {
+        delete product.dataset.selectedSku;
+        hintLists(row, lookup.get(product)?.matches ?? []);
+      }
       updateHints();
       return;
     }
-    if (!input.matches('[data-scz-product-lookup]')) return;
+    if (!input.matches('[data-scz-product-lookup]')) {
+      if (input.matches('[data-scz-by-name]')) {
+        const product = cells(row)[0];
+        if (product) delete product.dataset.selectedSku;
+        updateHints();
+      }
+      return;
+    }
     const list = input.list;
     if (!list) return;
     const state = lookup.get(input) ?? { generation: 0 };
@@ -338,11 +361,21 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
     if (state.timer !== undefined) clearTimeout(state.timer);
     state.controller?.abort();
     const query = input.value.trim();
-    if (state.matches?.some((match) => match.sku === query)) selectSku(row);
-    else if (state.matches?.some((match) => normalize(match.name) === normalize(query))) {
-      const mode = nameMode(row);
-      if (mode) mode.checked = true;
+    if (input.dataset.selectedSku) {
+      const model = modelInput(row);
+      const brand = brandInput(row);
+      if (model) model.value = '';
+      if (brand) brand.value = '';
     }
+    delete input.dataset.selectedSku;
+    const exactSku = state.matches?.find((match) => match.sku === query);
+    if (exactSku) {
+      selectProduct(row, exactSku);
+      list.replaceChildren();
+      return;
+    }
+    const mode = nameMode(row);
+    if (mode) mode.checked = true;
     updateHints();
     list.replaceChildren();
     hintLists(row, state.matches ?? []);
@@ -405,6 +438,12 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
       }
       state.matches = matches;
       const row = input.closest<HTMLTableRowElement>('[data-scz-purchase-row]');
+      const exact = matches.find((match) => match.sku === query);
+      if (row && exact) {
+        selectProduct(row, exact);
+        list.replaceChildren();
+        return;
+      }
       if (row && nameMode(row)) {
         for (const name of new Set(matches.map((match) => match.name))) {
           const option = document.createElement('option');
@@ -464,10 +503,18 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
       if (response.status !== 201 || !('sku' in result) || typeof result.sku !== 'string' || !result.sku)
         throw new Error('Product not confirmed');
       if (form.contains(target)) {
-        target.value = result.sku;
         const row = target.closest<HTMLTableRowElement>('[data-scz-purchase-row]');
-        if (row) selectSku(row);
-        target.dispatchEvent(new Event('input', { bubbles: true }));
+        if (row && 'name' in result && typeof result.name === 'string') {
+          selectProduct(row, {
+            sku: result.sku,
+            name: result.name,
+            model: 'model' in result && typeof result.model === 'string' ? result.model : '',
+            brand: 'brand' in result && typeof result.brand === 'string' ? result.brand : '',
+            unit: '',
+          });
+        } else {
+          throw new Error('Product identity not confirmed');
+        }
         if (status) status.textContent = `Catalogue product ${result.sku} created and selected.`;
       }
       dialog.close();
