@@ -90,3 +90,6 @@ Exact baseline ac9c983; folder-based consignments, name/model/manufacturer match
 
 ## SCZ-07C.2 candidate (2026-12-14)
 Exact committed baseline 8771eea. Visible product names with internally selected SKU, immutable physical receiving counts, discrepancy explanations and versioned folder finalization/reopening without posting. Full regression, browser and hosted CI acceptance outstanding. No stock, accounting or pricing changes.
+
+## SCZ-08A candidate (2026-12-14)
+Exact baseline b045dcf; theme-aware product/model/brand suggestions, and read-only landed-cost preview for finalized clean folders using net purchase-value weighting. No pricing write, stock posting, accounting posting, allocation persistence, cost-change alert or formal gate closure. Tax, shortages and supplier errors block preview pending reconciliation. See architecture/SCZ-08A_LANDED_PREVIEW.md.

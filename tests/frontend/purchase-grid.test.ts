@@ -21,15 +21,21 @@ describe('purchase product lookup', () => {
       mountPurchaseGrid(form, send);
       const input = form.querySelector<HTMLInputElement>('input');
       if (!input) throw new Error('Missing product input');
+      input.focus();
       input.value = 'panel';
       input.dispatchEvent(new Event('input', { bubbles: true }));
       await vi.waitFor(() => expect(form.querySelector('option')?.value).toBe('PANEL-550'));
       expect(form.querySelector('option')?.label).toContain('<b>Panel</b>');
       expect(form.querySelector('b')).toBeNull();
+      expect(input.getAttribute('list')).toBeNull();
+      expect(form.querySelector('[role=option] strong')?.textContent).toBe('<b>Panel</b>');
+      expect(form.querySelector('[role=option] small')?.textContent).toContain('PANEL-550');
       expect(send.mock.calls[0]?.[0]).toBe('/management/purchases/products?q=panel');
       expect(send.mock.calls[0]?.[1]?.method).toBeUndefined();
-      input.value = 'PANEL-550';
-      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+      );
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
       expect(input.value).toBe('<b>Panel</b>');
       expect(input.dataset.selectedSku).toBe('PANEL-550');
       input.value = 'Different product';

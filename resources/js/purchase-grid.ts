@@ -81,6 +81,170 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
     ).filter((input) => !input.disabled);
   const normalize = (value: string) => value.trim().replace(/\s+/g, ' ').toLocaleLowerCase();
 
+  const popup = document.createElement('div');
+  popup.className = 'scz-purchase-suggestions';
+  popup.id = `scz-purchase-suggestions-${Math.random().toString(36).slice(2)}`;
+  popup.setAttribute('role', 'listbox');
+  popup.setAttribute('aria-label', 'Purchase suggestions');
+  popup.setAttribute('popover', 'manual');
+  popup.hidden = true;
+  form.append(popup);
+  let activeInput: HTMLInputElement | undefined;
+  let choices: { title: string; detail: string; choose: () => void }[] = [];
+  let activeIndex = -1;
+
+  function listFor(input: HTMLInputElement | null | undefined): HTMLDataListElement | null {
+    if (!input) return null;
+    const id = input.dataset.sczList ?? input.getAttribute('list');
+    const list = id ? form.ownerDocument.getElementById(id) : null;
+    return list instanceof HTMLDataListElement ? list : null;
+  }
+
+  function prepareSuggestions(input: HTMLInputElement): void {
+    const id = input.getAttribute('list');
+    if (!id) return;
+    input.dataset.sczList = id;
+    input.removeAttribute('list');
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-controls', popup.id);
+    input.setAttribute('aria-expanded', 'false');
+  }
+
+  function closeSuggestions(): void {
+    activeInput?.setAttribute('aria-expanded', 'false');
+    activeInput?.removeAttribute('aria-activedescendant');
+    if (!popup.hidden && typeof popup.hidePopover === 'function') popup.hidePopover();
+    popup.hidden = true;
+    activeInput = undefined;
+    choices = [];
+    activeIndex = -1;
+  }
+
+  function positionSuggestions(): void {
+    if (!activeInput || !form.contains(activeInput)) {
+      closeSuggestions();
+      return;
+    }
+    const rect = activeInput.getBoundingClientRect();
+    if (rect.bottom < 0 || rect.top > window.innerHeight || rect.right < 0 || rect.left > window.innerWidth) {
+      closeSuggestions();
+      return;
+    }
+    const width = Math.min(Math.max(rect.width, 320), window.innerWidth - 16);
+    const below = window.innerHeight - rect.bottom - 8;
+    const above = rect.top - 8;
+    const upwards = below < 220 && above > below;
+    popup.style.width = `${width}px`;
+    popup.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - width - 8))}px`;
+    popup.style.maxHeight = `${Math.max(60, Math.min(340, upwards ? above : below))}px`;
+    popup.style.top = upwards ? 'auto' : `${rect.bottom + 5}px`;
+    popup.style.bottom = upwards ? `${window.innerHeight - rect.top + 5}px` : 'auto';
+  }
+
+  function highlight(index: number): void {
+    activeIndex = index;
+    Array.from(popup.children).forEach((item, i) => item.setAttribute('aria-selected', String(i === index)));
+    const item = popup.children[index];
+    if (item) {
+      activeInput?.setAttribute('aria-activedescendant', item.id);
+      item.scrollIntoView?.({ block: 'nearest' });
+    }
+  }
+
+  function openSuggestions(input: HTMLInputElement, options: typeof choices): void {
+    if (form.ownerDocument.activeElement !== input) return;
+    if (!options.length) {
+      closeSuggestions();
+      return;
+    }
+    closeSuggestions();
+    activeInput = input;
+    choices = options;
+    popup.replaceChildren();
+    choices.forEach((choice, index) => {
+      const item = document.createElement('div');
+      item.id = `${popup.id}-${index}`;
+      item.setAttribute('role', 'option');
+      item.setAttribute('aria-selected', 'false');
+      const title = document.createElement('strong');
+      title.textContent = choice.title;
+      const detail = document.createElement('small');
+      detail.textContent = choice.detail;
+      item.append(title, detail);
+      item.addEventListener('pointerdown', (event) => event.preventDefault());
+      item.addEventListener('click', () => {
+        closeSuggestions();
+        choice.choose();
+      });
+      popup.append(item);
+    });
+    popup.hidden = false;
+    if (typeof popup.showPopover === 'function') popup.showPopover();
+    positionSuggestions();
+    if (!popup.hidden) input.setAttribute('aria-expanded', 'true');
+  }
+
+  function offer(input: HTMLInputElement, matches: ProductMatch[]): void {
+    const row = input.closest<HTMLTableRowElement>('[data-scz-purchase-row]');
+    if (!row) return;
+    openSuggestions(
+      input,
+      matches.map((match) => ({
+        title: match.name,
+        detail: [match.model, match.brand, match.unit, match.sku].filter(Boolean).join(' · '),
+        choose: () => selectProduct(row, match),
+      })),
+    );
+  }
+
+  function offerHints(input: HTMLInputElement): void {
+    const values = Array.from(listFor(input)?.options ?? []).map((option) => option.value);
+    openSuggestions(
+      input,
+      values
+        .filter((value) => normalize(value).includes(normalize(input.value)))
+        .map((value) => ({
+          title: value,
+          detail: '',
+          choose: () => {
+            input.value = value;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            closeSuggestions();
+          },
+        })),
+    );
+  }
+
+  form.addEventListener('focusout', (event) => {
+    if (event.target === activeInput) closeSuggestions();
+  });
+  form.addEventListener('focusin', (event) => {
+    const input = event.target;
+    if (input instanceof HTMLInputElement && input.matches('[data-scz-model], [data-scz-brand]'))
+      offerHints(input);
+  });
+  form.addEventListener('click', (event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement)) return;
+    if (input.matches('[data-scz-model], [data-scz-brand]')) offerHints(input);
+    else if (input.matches('[data-scz-product-lookup]')) {
+      const matches = lookup.get(input)?.matches;
+      if (matches && input.value.trim().length >= 2) offer(input, matches);
+    }
+  });
+  // The popup lives in the top layer, outside the scrolling table's clipping area.
+  form.ownerDocument.addEventListener(
+    'scroll',
+    (event) => {
+      if (activeInput && event.target !== popup) positionSuggestions();
+    },
+    true,
+  );
+  window.addEventListener('resize', () => {
+    if (activeInput) positionSuggestions();
+  });
+
   function updateHints(): void {
     if (!identityHints) return;
     identityHints.value = JSON.stringify(
@@ -110,6 +274,8 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
     if (mode) mode.checked = false;
     if (model) model.value = match.model;
     if (brand) brand.value = match.brand;
+    hintLists(row, state?.matches ?? [match]);
+    closeSuggestions();
     update();
   }
 
@@ -123,8 +289,8 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
       ? candidates.filter((item) => normalize(item.model) === modelValue)
       : candidates;
     for (const [list, values] of [
-      [model?.list, candidates.map((item) => item.model)],
-      [brandInput(row)?.list, selected.map((item) => item.brand)],
+      [listFor(model), candidates.map((item) => item.model)],
+      [listFor(brandInput(row)), selected.map((item) => item.brand)],
     ] as const) {
       if (!list) continue;
       list.replaceChildren();
@@ -148,7 +314,10 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
       });
   }
   productForm?.querySelector('[name=category]')?.addEventListener('change', showAttributes);
-  form.addEventListener('submit', updateHints);
+  form.addEventListener('submit', () => {
+    closeSuggestions();
+    updateHints();
+  });
 
   function update(): void {
     let sum = 0n;
@@ -195,6 +364,8 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
           `${field === 'identifier' ? 'Product' : field === 'quantity' ? 'Billed quantity' : 'Unit cost'} row ${index + 1}`,
         );
       });
+      for (const input of [cells(row)[0], modelInput(row), brandInput(row)])
+        if (input) prepareSuggestions(input);
       // Keep datalist identity stable while other rows are removed/reordered.
       for (const input of [modelInput(row), brandInput(row), nameMode(row)])
         if (input) input.disabled = false;
@@ -295,6 +466,7 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
       state?.controller?.abort();
     }
     const index = rows().indexOf(row);
+    closeSuggestions();
     row.remove();
     renumber();
     const remaining = rows();
@@ -312,6 +484,32 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
     let column = navCells(row).indexOf(input);
     if (rowIndex < 0 || column < 0) return;
     if (event.ctrlKey || event.metaKey || (event.shiftKey && event.key.startsWith('Arrow'))) return;
+    if (activeInput === input && !popup.hidden) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeSuggestions();
+        return;
+      }
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        highlight(
+          activeIndex < 0
+            ? event.key === 'ArrowDown'
+              ? 0
+              : choices.length - 1
+            : (activeIndex + (event.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length,
+        );
+        return;
+      }
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        const choice = choices[activeIndex];
+        closeSuggestions();
+        choice?.choose();
+        return;
+      }
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Tab') closeSuggestions();
+    }
     if (
       event.key === 'Enter' &&
       input.matches('[data-scz-purchase-field="quantity"], [data-scz-purchase-field="cost"]')
@@ -343,6 +541,7 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
         hintLists(row, lookup.get(product)?.matches ?? []);
       }
       updateHints();
+      offerHints(input);
       return;
     }
     if (!input.matches('[data-scz-product-lookup]')) {
@@ -353,10 +552,11 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
       }
       return;
     }
-    const list = input.list;
+    const list = listFor(input);
     if (!list) return;
     const state = lookup.get(input) ?? { generation: 0 };
     lookup.set(input, state);
+    closeSuggestions();
     const generation = ++state.generation;
     if (state.timer !== undefined) clearTimeout(state.timer);
     state.controller?.abort();
@@ -377,8 +577,9 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
     const mode = nameMode(row);
     if (mode) mode.checked = true;
     updateHints();
+    state.matches = [];
     list.replaceChildren();
-    hintLists(row, state.matches ?? []);
+    hintLists(row, []);
     if (query.length < 2) return;
     state.timer = setTimeout(() => {
       state.controller = new AbortController();
@@ -453,8 +654,9 @@ export function mountPurchaseGrid(form: HTMLFormElement, send: typeof fetch = fe
         }
         hintLists(row, matches);
       }
+      offer(input, matches);
       status!.textContent = list.children.length
-        ? 'Choose an exact SKU, or enter the exact name and model/manufacturer.'
+        ? 'Choose a matching product, or type a new name and confirm creation in Details / new.'
         : 'No matching active stock products. Use Details / new to create one.';
     } catch {
       if (!signal.aborted && state.generation === generation && form.contains(input))

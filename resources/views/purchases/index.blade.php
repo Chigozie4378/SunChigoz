@@ -2,7 +2,7 @@
 @section('title', 'Purchases')
 @section('content')
 <h1>Purchases &amp; suppliers</h1>
-<p>SCZ-07C.2: purchase folders, supplier invoices and physical receiving. Recording goods or finalizing a folder does not post inventory, payments, supplier debt or accounting entries.</p>
+<p>SCZ-08A: purchase folders, physical receiving and provisional landed-cost preview. Recording goods or finalizing a folder does not post inventory, payments, supplier debt or accounting entries.</p>
 @if (session()->has('purchase_message'))<p class="scz-cat-message" role="status">{{ session('purchase_message') }}</p>@endif
 <nav class="scz-cat-actions"><a href="/management/purchases#purchase-entry">New purchase draft</a><a href="#purchase-groups">Purchase folders</a><a href="#purchase-history">Draft history</a><a href="#supplier-list">Suppliers</a><a href="/management/catalogue">Product catalogue</a></nav>
 <section id="purchase-groups" class="rounded border p-4 scz-media-selected"><h2>Consignment groups — current branch</h2>
@@ -41,6 +41,17 @@
 <label><input type="checkbox" name="confirm" value="yes" required> All invoices and shared expenses reviewed</label><button>Finalize folder (no posting)</button></form>
 @endif
 </div></section>
+<section class="scz-cost-preview" id="purchase-cost-preview" aria-labelledby="cost-preview-heading">
+<h3 id="cost-preview-heading">Landed cost preview — folder version {{ $landedPreview['version'] }}</h3>
+<p>Net purchase-value allocation (DEC-148). Preview only; no inventory valuation, price changes, supplier debt or accounting posting. Recorded expenses are assumed eligible for this provisional calculation.</p>
+@if ($landedPreview['error'] !== '')<p role="status">{{ $landedPreview['error'] }}</p>
+@else
+<p>Net invoice value: <strong>₦{{ $landedPreview['net'] }}</strong> · Shared expenses: <strong>₦{{ $expenseTotal }}</strong> · Total landed value: <strong>₦{{ $landedPreview['landed'] }}</strong></p>
+<div class="scz-table-scroll"><table><thead><tr><th>Supplier / invoice</th><th>Product</th><th>Purchased price / purchase unit</th><th>Accepted base qty</th><th>Net line value</th><th>Allocated expense</th><th>Landed line value</th><th>Proposed cost / base unit</th></tr></thead><tbody>
+@foreach ($landedPreview['rows'] as $cost)<tr><td>{{ $cost['supplier'] }}<br>{{ $cost['reference'] }}</td><td>{{ $cost['product'] }}<br><small>{{ $cost['sku'] }}</small></td><td>₦{{ $cost['purchase_price'] }} / {{ $cost['purchase_unit'] }}</td><td>{{ $cost['base_qty'] }}</td><td>₦{{ $cost['net'] }}</td><td>₦{{ $cost['expense'] }}</td><td>₦{{ $cost['landed'] }}</td><td>₦{{ $cost['base_cost'] }}</td></tr>@endforeach
+</tbody></table></div>
+@endif
+</section>
 @endif
 </section>
 <section id="purchase-entry" class="rounded border p-4 scz-media-selected scz-purchase-entry"><h2>{{ $editing ? 'Edit purchase draft' : 'New purchase draft' }}</h2>
@@ -54,7 +65,7 @@
 @include('shared.date-field', ['field' => 'invoice_date', 'label' => 'Supplier invoice date (if known)', 'value' => $entry['invoice_date'], 'required' => false])
 <label>Invoice discount (₦) <input name="discount_amount" data-scz-discount maxlength="20" inputmode="decimal" value="{{ $entry['discount_amount'] }}" placeholder="0.00"></label>
 <label>Additional invoice tax (₦) <input name="tax_amount" data-scz-tax maxlength="20" inputmode="decimal" value="{{ $entry['tax_amount'] }}" placeholder="0.00"></label>
-<p>Type a product name, optionally model and manufacturer/brand. Exact name identities are resolved on save; select a specific suggestion (its product name stays visible) for ambiguous variants, or open More details to create a new product. Blank model/brand mean unspecified. Use all four arrow keys to move between cells (Ctrl + arrows for text editing; use mouse or keyboard with the browser suggestion menu). Quantities and prices use the configured purchase unit. Up to 250 rows; draft only.</p>
+<p>Type a product name, optionally model and manufacturer/brand. Exact name identities are resolved on save; select a specific suggestion (its product name stays visible) for ambiguous variants, or open More details to create a new product. Blank model/brand mean unspecified. Use all four arrow keys to move between cells (Ctrl + arrows for text editing; use Up/Down and Enter inside an open suggestion menu; Escape returns to grid navigation). Quantities and prices use the configured purchase unit. Up to 250 rows; draft only.</p>
 <div class="scz-table-scroll"><table class="scz-purchase-grid scz-purchase-identity-grid"><thead><tr><th scope="col">#</th><th scope="col">Product name</th><th scope="col">Model (optional)</th><th scope="col">Manufacturer / brand (optional)</th><th scope="col">Quantity</th><th scope="col">Purchased price (₦)</th><th scope="col">Amount (₦)</th><th scope="col">Actions</th></tr></thead><tbody data-scz-purchase-rows>
 @for ($i = 0; $i < $entryRowCount; $i++)
 @include('purchases.entry-row', ['rowIndex' => $i, 'rowData' => $entryRows[$i] ?? [], 'rowTemplate' => false])

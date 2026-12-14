@@ -9,6 +9,7 @@ use InvalidArgumentException;
 use Modules\Catalogue\PublicApi\PurchaseProducts;
 use Modules\Identity\PublicApi\PurchaseAccess;
 use Modules\Organization\PublicApi\Branches;
+use Modules\Purchases\Domain\LandedCostPreview;
 use Modules\Purchases\Domain\PurchaseInput;
 use Modules\Purchases\Domain\ReceivingInput;
 use stdClass;
@@ -59,6 +60,7 @@ final readonly class Purchases
                 'activeGroup' => $activeGroup,
                 'expenses' => $expenses,
                 'expenseTotal' => $expenseTotal,
+                'landedPreview' => $activeGroup === null ? null : $this->landedPreview($activeGroup, $expenseTotal),
                 'expenseKey' => bin2hex(random_bytes(16)),
                 'receiptReview' => $selected === null ? null : DB::table('pur_receipt_reviews')->where('draft_id', $selected->id)->first(),
                 'suppliers' => DB::table('pur_suppliers')->orderBy('name')->get(),
@@ -77,6 +79,69 @@ final readonly class Purchases
                 'requestKey' => bin2hex(random_bytes(16)),
             ];
         }, 3);
+    }
+
+    /** @return array{error: string, rows: list<array<string, string>>, net: string, landed: string, version: string} */
+    private function landedPreview(stdClass $group, ?string $expenses): array
+    {
+        $result = ['error' => '', 'rows' => [], 'net' => '0.00', 'landed' => '0.00', 'version' => (string) $group->version];
+        try {
+            if ($group->status !== 'finalized' || $expenses === null) {
+                throw new InvalidArgumentException('Finalize the folder and review its expense totals before costing.');
+            }
+            $receipts = DB::table('pur_drafts')->where('group_id', $group->id)->where('branch_id', $group->branch_id)->where('status', '<>', 'cancelled')->orderBy('id')->limit(101)->get();
+            if ($receipts->count() > 100) {
+                throw new InvalidArgumentException('This preview supports up to 100 receipts per folder. No records were changed.');
+            }
+            if ($receipts->isEmpty()) {
+                throw new InvalidArgumentException('No active invoices to allocate.');
+            }
+            $rows = [];
+            foreach ($receipts as $receipt) {
+                if ($receipt->status !== 'verified' || PurchaseInput::money((string) $receipt->tax_amount) !== '0.00') {
+                    throw new InvalidArgumentException('Resolve supplier errors and explicit tax treatment before calculating this folder.');
+                }
+                $review = DB::table('pur_receipt_reviews')->where('draft_id', $receipt->id)->first();
+                $receiving = DB::table('pur_receivings')->where('draft_id', $receipt->id)->first();
+                if ($review === null || $review->outcome !== 'verified' || $receiving === null || (string) $receiving->warehouse_id !== (string) $group->warehouse_id) {
+                    throw new InvalidArgumentException('Verified invoice and matching warehouse receiving are required.');
+                }
+                $lines = DB::table('pur_draft_lines')->where('draft_id', $receipt->id)->orderBy('line_no')->get();
+                if (count($rows) + $lines->count() > 2000) {
+                    throw new InvalidArgumentException('This preview supports up to 2,000 lines per folder. No records were changed.');
+                }
+                $received = DB::table('pur_receiving_lines')->where('receiving_id', $receiving->id)->get()->keyBy('draft_line_id');
+                $amounts = $lines->map(static fn ($line): string => (string) $line->billed_amount)->all();
+                $subtotal = PurchaseInput::total($amounts);
+                $net = PurchaseInput::grandTotal($subtotal, (string) $receipt->discount_amount, '0.00');
+                if ($lines->isEmpty() || $net !== (string) $review->physical_total || $net !== (string) $review->calculated_total) {
+                    throw new InvalidArgumentException('Invoice totals require reconciliation.');
+                }
+                $discounts = LandedCostPreview::allocate((string) $receipt->discount_amount, $amounts);
+                foreach ($lines as $i => $line) {
+                    $actual = $received->get($line->id);
+                    if ($actual === null || (string) $actual->damaged_qty !== '0.000000' || (string) $actual->missing_qty !== '0.000000' || (string) $actual->accepted_base_qty !== (string) $line->base_qty) {
+                        throw new InvalidArgumentException('Resolve damaged or missing goods before calculating landed cost.');
+                    }
+                    $rows[] = ['supplier' => (string) $receipt->supplier_name, 'reference' => (string) ($receipt->reference ?? $receipt->public_id), 'product' => (string) $line->product_name, 'sku' => (string) $line->sku, 'purchase_price' => (string) $line->unit_cost, 'purchase_unit' => (string) $line->unit_code, 'base_qty' => (string) $actual->accepted_base_qty, 'net' => PurchaseInput::grandTotal((string) $line->billed_amount, $discounts[$i], '0.00')];
+                }
+            }
+            $weights = array_column($rows, 'net');
+            $shares = LandedCostPreview::allocate($expenses, $weights);
+            foreach ($rows as $i => &$row) {
+                $row['expense'] = $shares[$i];
+                $row['landed'] = PurchaseInput::total([$row['net'], $shares[$i]]);
+                $row['base_cost'] = LandedCostPreview::unitCost($row['landed'], $row['base_qty']);
+            }
+            unset($row);
+            $result['net'] = PurchaseInput::total($weights);
+            $result['landed'] = PurchaseInput::total([$result['net'], $expenses]);
+            $result['rows'] = $rows;
+        } catch (InvalidArgumentException $e) {
+            $result['error'] = $e->getMessage();
+        }
+
+        return $result;
     }
 
     /** @return list<array{sku: string, name: string, model: string, brand: string, unit: string}>|null */
